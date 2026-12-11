@@ -114,6 +114,9 @@
     <ClInclude Include="DDraw\RealPrimarySurface.h">
       <Filter>Header Files\DDraw</Filter>
     </ClInclude>
+    <ClInclude Include="DDraw\Screenshot.h">
+      <Filter>Header Files\DDraw</Filter>
+    </ClInclude>
     <ClInclude Include="DDraw\Hooks.h">
       <Filter>Header Files\DDraw</Filter>
     </ClInclude>
@@ -438,6 +441,9 @@
       <Filter>Source Files\DDraw</Filter>
     </ClCompile>
     <ClCompile Include="DDraw\RealPrimarySurface.cpp">
+      <Filter>Source Files\DDraw</Filter>
+    </ClCompile>
+    <ClCompile Include="DDraw\Screenshot.cpp">
       <Filter>Source Files\DDraw</Filter>
     </ClCompile>
     <ClCompile Include="DDraw\Hooks.cpp">

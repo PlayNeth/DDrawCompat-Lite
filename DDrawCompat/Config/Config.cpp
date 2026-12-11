@@ -22,6 +22,7 @@ namespace Config
 	bool fastWriteOnlyLocks = true;
 	unsigned cpuAffinity = 1;
 	bool heapZero = true;
+	unsigned screenshotKey = 0;
 	Display display = Display::SWITCH;
 	bool dpiAware = true;
 
@@ -181,6 +182,26 @@ namespace
 			if (value.hasParam) { return false; }
 			if ("switch" == value.name) { Config::display = Config::Display::SWITCH; return true; }
 			if ("borderless" == value.name) { Config::display = Config::Display::BORDERLESS; return true; }
+			return false;
+		}
+
+		if ("screenshotkey" == key)
+		{
+			// off | printscreen | scrolllock | pause | f1..f12
+			if (value.hasParam) { return false; }
+			if ("off" == value.name) { Config::screenshotKey = 0; return true; }
+			if ("printscreen" == value.name) { Config::screenshotKey = VK_SNAPSHOT; return true; }
+			if ("scrolllock" == value.name) { Config::screenshotKey = VK_SCROLL; return true; }
+			if ("pause" == value.name) { Config::screenshotKey = VK_PAUSE; return true; }
+			if (value.name.size() >= 2 && value.name.size() <= 3 && 'f' == value.name[0])
+			{
+				int n = 0;
+				if (parseInt(value.name.substr(1), n) && n >= 1 && n <= 12)
+				{
+					Config::screenshotKey = VK_F1 + n - 1;
+					return true;
+				}
+			}
 			return false;
 		}
 
@@ -363,6 +384,7 @@ namespace Config
 			: 0xFFFFFFFF == cpuAffinity ? std::string("all") : "mask " + std::to_string(cpuAffinity));
 		Compat::Log() << "Config: Display = " << (Display::BORDERLESS == display ? "borderless" : "switch");
 		Compat::Log() << "Config: DpiAware = " << (dpiAware ? "on" : "off");
+		Compat::Log() << "Config: ScreenshotKey = " << (0 == screenshotKey ? std::string("off") : "virtual key " + std::to_string(screenshotKey));
 		Compat::Log() << "Config: HeapZero = " << (heapZero ? "on" : "off");
 		Compat::Log() << "Config: CpuSpeed = " << overrideStr(cpuSpeed, "MHz");
 		Compat::Log() << "Config: VideoMemory = " << overrideStr(videoMemory, "MB");

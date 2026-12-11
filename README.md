@@ -15,6 +15,7 @@ A fork of DDrawCompat v0.3.2 (with narzoul's Windows 11 24H2 fix) kept intention
 | CpuAffinity | `1`, `app`, `all`, core list | Cores the game's own threads run on (v0.3.2 put the whole process on core 1); sound, graphics driver and recorder threads are left on any core |
 | Display | `switch`, `borderless` | Fullscreen: real display mode changes, or the desktop's mode kept with the game's picture scaled to it (aspect kept, black bars), no mode change at all. With `borderless` the game is still told its own mode: screen size, monitor and desktop rectangles, its fullscreen window, the cursor and mouse messages |
 | DpiAware | `on`, `off` | The game handles the display's scaling itself, so on a display scaled to 125% or more it sees the real screen and is shown 1:1 instead of stretched and blurred. Left alone when the game's manifest or compatibility settings set it |
+| ScreenshotKey | `off`, `printscreen`, `scrolllock`, `pause`, `f1`..`f12` | Saves the frame next to the game's exe as two BMP files: what the game drew (`DDrawCompat-NNN-game.bmp`) and what is shown on screen (`-shown.bmp`, fullscreen only). For when recorders can't capture the game |
 | HeapZero | `on`, `off` | The game's heap allocations come zeroed, as on Windows 9x (fixes crashes in games that read memory before writing it) |
 | CpuSpeed | `2000`, `app`, MHz | Fakes the registry `~MHz` value only |
 | VideoMemory | `256`, `app`, MB | Fakes DirectDraw `GetCaps`/`GetAvailableVidMem` |

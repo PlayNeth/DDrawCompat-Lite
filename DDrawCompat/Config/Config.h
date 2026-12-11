@@ -31,6 +31,7 @@ namespace Config
 	extern unsigned cpuAffinity;         // the game's threads' CPU core bit mask, 0 = app (unchanged)
 	extern Display display;              // fullscreen: real mode switches, or the desktop's mode with the picture scaled
 	extern bool dpiAware;                // the process handles the display's scaling itself
+	extern unsigned screenshotKey;       // virtual key that saves the shown frame as BMP files, 0 = off
 	extern bool heapZero;                // the game's HeapAlloc memory comes zeroed
 	extern unsigned cpuSpeed;            // reported CPU speed in MHz, 0 = app (unchanged)
 	extern unsigned videoMemory;         // reported video memory in MB, 0 = app (unchanged)

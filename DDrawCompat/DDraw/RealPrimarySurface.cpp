@@ -15,6 +15,7 @@
 #include <DDraw/FpsCounter.h>
 #include <DDraw/IReleaseNotifier.h>
 #include <DDraw/RealPrimarySurface.h>
+#include <DDraw/Screenshot.h>
 #include <DDraw/ScopedThreadLock.h>
 #include <DDraw/Surfaces/PrimarySurface.h>
 #include <DDraw/Types.h>
@@ -304,6 +305,11 @@ namespace
 				}
 				DDraw::FpsCounter::draw(*backBuffer, g_surfaceDesc.dwHeight);
 			}
+			DDraw::Screenshot::onPresent(src, backBuffer);
+		}
+		else
+		{
+			DDraw::Screenshot::onPresent(src, nullptr);
 		}
 	}
 
