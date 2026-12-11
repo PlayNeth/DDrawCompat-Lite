@@ -1,3 +1,5 @@
+#include <set>
+
 #include <Common/CompatPtr.h>
 #include <Common/CompatRef.h>
 #include <Common/CompatVtable.h>
@@ -58,7 +60,13 @@ namespace Direct3d
 		template <typename Vtable>
 		void hookVtable(const Vtable& vtable)
 		{
-			CompatVtable<Vtable>::template hookVtable<DDraw::ScopedThreadLock>(vtable);
+			// Hooked at every creation, but each table once: a second time would take the hooks for the
+			// originals (and the hooked functions would call themselves).
+			static std::set<const Vtable*> hooked;
+			if (hooked.insert(&vtable).second)
+			{
+				CompatVtable<Vtable>::template hookVtable<DDraw::ScopedThreadLock>(vtable);
+			}
 		}
 
 		template void hookVtable(const IDirect3DDeviceVtbl&);
