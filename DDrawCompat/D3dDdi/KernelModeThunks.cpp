@@ -299,8 +299,11 @@ namespace D3dDdi
 				primary->GetDDInterface(primary, reinterpret_cast<void**>(&ddUnk.getRef()));
 				CompatPtr<IDirectDraw7> dd7(ddUnk);
 
-				DDDEVICEIDENTIFIER2 di = {};
-				dd7.get()->lpVtbl->GetDeviceIdentifier(dd7, &di, 0);
+				if (dd7)  // (null if the surface's DirectDraw object couldn't be had)
+				{
+					DDDEVICEIDENTIFIER2 di = {};
+					dd7.get()->lpVtbl->GetDeviceIdentifier(dd7, &di, 0);
+				}
 			}
 
 			return g_lastOpenAdapterInfo.monitorRect;

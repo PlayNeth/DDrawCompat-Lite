@@ -335,7 +335,7 @@ namespace Gdi
 	{
 		void onStyleChanged(HWND hwnd, WPARAM wParam)
 		{
-			if (GWL_EXSTYLE == wParam)
+			if (static_cast<WPARAM>(GWL_EXSTYLE) == wParam)
 			{
 				D3dDdi::ScopedCriticalSection lock;
 				auto it = g_windows.find(hwnd);

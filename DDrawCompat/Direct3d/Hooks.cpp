@@ -200,6 +200,7 @@ namespace
 		if (FAILED(result))
 		{
 			Compat::Log() << "ERROR: Failed to create a vertex buffer for hooking: " << Compat::hex(result);
+			return;  // (went on to use the null buffer)
 		}
 
 		Direct3d::Direct3dVertexBuffer::hookVtable(*vertexBuffer.get()->lpVtbl);

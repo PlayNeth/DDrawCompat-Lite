@@ -29,9 +29,7 @@ namespace Gdi
 		SCROLLBARINFO m_sbi;
 		bool m_isVertical;
 		int m_arrowSize;
-		LONG RECT::* m_left;
 		LONG RECT::* m_top;
-		LONG RECT::* m_right;
 		LONG RECT::* m_bottom;
 		LONG m_trackedChildId;
 		LONG m_trackedThumbOffset;

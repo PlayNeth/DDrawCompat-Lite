@@ -79,8 +79,11 @@ namespace
 
 	BOOL WINAPI deleteObject(HGDIOBJ ho)
 	{
+		// (The type is taken first: once deleted, the handle has none, and the entry would stay behind
+		// for a later palette that reuses the handle.)
+		const bool isPalette = OBJ_PAL == GetObjectType(ho);
 		BOOL result = CALL_ORIG_FUNC(DeleteObject)(ho);
-		if (result && OBJ_PAL == GetObjectType(ho))
+		if (result && isPalette)
 		{
 			Compat::ScopedSrwLockExclusive lock(g_srwLock);
 			g_paletteInfo.erase(static_cast<HPALETTE>(ho));

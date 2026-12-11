@@ -30,7 +30,7 @@ namespace
 	FARPROC WINAPI getProcAddress(HMODULE hModule, LPCSTR lpProcName)
 	{
 		LOG_FUNC("GetProcAddress", hModule, lpProcName);
-		if (lpProcName && std::string(lpProcName) == "OpenAdapter")
+		if (lpProcName && 0 != HIWORD(lpProcName) && 0 == strcmp(lpProcName, "OpenAdapter"))  // (a low value is an ordinal, not a name)
 		{
 			g_origOpenAdapter = reinterpret_cast<PFND3DDDI_OPENADAPTER>(CALL_ORIG_FUNC(GetProcAddress)(hModule, lpProcName));
 			if (g_origOpenAdapter)

@@ -185,9 +185,10 @@ namespace
 		if (!g_disableDibRedirection && !(fdwInit & CBM_CREATDIB) && lpbmih && Gdi::isDisplayDc(hdc))
 		{
 			const bool useDefaultPalette = false;
+			// The size comes from lpbmih: lpbmi is only given with initial bits (CBM_INIT).
 			HBITMAP bitmap = Gdi::VirtualScreen::createOffScreenDib(
-				lpbmi->bmiHeader.biWidth, lpbmi->bmiHeader.biHeight, useDefaultPalette);
-			if (bitmap && lpbInit && lpbmi)
+				lpbmih->biWidth, lpbmih->biHeight, useDefaultPalette);
+			if (bitmap && (fdwInit & CBM_INIT) && lpbInit && lpbmi)
 			{
 				SetDIBits(hdc, bitmap, 0, std::abs(lpbmi->bmiHeader.biHeight), lpbInit, lpbmi, fuUsage);
 			}
@@ -204,7 +205,7 @@ namespace
 			const bool useDefaultPalette = false;
 			return LOG_RESULT(Gdi::VirtualScreen::createOffScreenDib(nWidth, nHeight, useDefaultPalette));
 		}
-		return LOG_RESULT(CALL_ORIG_FUNC(createDiscardableBitmap)(hdc, nWidth, nHeight));
+		return LOG_RESULT(CALL_ORIG_FUNC(CreateDiscardableBitmap)(hdc, nWidth, nHeight));  // (was the hook itself: endless recursion)
 	}
 
 	BOOL WINAPI drawCaption(HWND hwnd, HDC hdc, const RECT* lprect, UINT flags)

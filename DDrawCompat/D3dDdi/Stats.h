@@ -61,8 +61,8 @@ namespace D3dDdi
 
 		inline void log()
 		{
-			char text[400] = {};
-			sprintf_s(text, "Surface sync: %llu CPU locks, %llu GetDC calls; %llu readbacks (%.1f MB, %.1f ms), "
+			char text[512] = {};  // (snprintf truncates; sprintf_s would end the process on an overflow)
+			snprintf(text, sizeof(text), "Surface sync: %llu CPU locks, %llu GetDC calls; %llu readbacks (%.1f MB, %.1f ms), "
 				"%llu uploads (%.1f MB, %.1f ms); readbacks skipped: %llu discard locks, %llu write-only locks",
 				g_locks, g_surfaceDcs,
 				g_readbacks.count, toMb(g_readbacks.bytes), toMs(g_readbacks.qpcTime),
@@ -71,7 +71,7 @@ namespace D3dDdi
 
 			if (0 != g_smallLocks)
 			{
-				sprintf_s(text, "Surface sync: %llu locks of a small area caused full copies "
+				snprintf(text, sizeof(text), "Surface sync: %llu locks of a small area caused full copies "
 					"(%.1f MB copied, %.1f MB in the locked areas)",
 					g_smallLocks, toMb(g_smallLockFullBytes), toMb(g_smallLockBytes));
 				Compat::Log() << text;
@@ -88,7 +88,7 @@ namespace D3dDdi
 				{
 					break;
 				}
-				sprintf_s(text, "Surface sync: %s: %llu locks (%llu read-only, %llu write-only, %llu discard, "
+				snprintf(text, sizeof(text), "Surface sync: %s: %llu locks (%llu read-only, %llu write-only, %llu discard, "
 					"%llu with area), %llu readbacks (%.1f MB, %.1f ms), %llu uploads (%.1f MB, %.1f ms)",
 					entries[i].first.c_str(), e.locks, e.readOnlyLocks, e.writeOnlyLocks, e.discardLocks, e.areaLocks,
 					e.readbacks.count, toMb(e.readbacks.bytes), toMs(e.readbacks.qpcTime),

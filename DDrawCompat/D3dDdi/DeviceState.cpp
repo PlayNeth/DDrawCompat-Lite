@@ -1,3 +1,6 @@
+#include <cstring>
+#include <type_traits>
+
 #include <Common/Log.h>
 #include <D3dDdi/Device.h>
 #include <D3dDdi/DeviceState.h>
@@ -265,9 +268,19 @@ namespace D3dDdi
 		std::vector<ShaderConst>& shaderConst,
 		HRESULT(APIENTRY* origSetShaderConstFunc)(HANDLE, const SetShaderConstData*, const Registers*))
 	{
+		if (0 == data->Count)
+		{
+			return origSetShaderConstFunc(m_device, data, registers);  // (&shaderConst[Register] may be past the end)
+		}
+
 		if (data->Register + data->Count > shaderConst.size())
 		{
-			shaderConst.resize(data->Register + data->Count);
+			// New entries hold a pattern a game won't write (a NaN for floats, 0xBABABABA for integers),
+			// not zero: the driver's own starting values aren't known, so a first write of zeros must
+			// still reach it.
+			ShaderConst unset;
+			std::memset(&unset, std::is_same_v<ShaderConst, ShaderConstF> ? 0xFF : 0xBA, sizeof(unset));
+			shaderConst.resize(data->Register + data->Count, unset);
 		}
 
 		if (0 == memcmp(&shaderConst[data->Register], registers, data->Count * sizeof(ShaderConst)))

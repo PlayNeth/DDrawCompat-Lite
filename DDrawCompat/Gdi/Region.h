@@ -32,9 +32,9 @@ namespace Gdi
 		Region operator|(const Region& other) const;
 		Region operator-(const Region& other) const;
 
-		Region operator&=(const Region& other);
-		Region operator|=(const Region& other);
-		Region operator-=(const Region& other);
+		Region& operator&=(const Region& other);  // (a reference: returning a copy made and freed a GDI region each time)
+		Region& operator|=(const Region& other);
+		Region& operator-=(const Region& other);
 
 		friend void swap(Region& rgn1, Region& rgn2);
 

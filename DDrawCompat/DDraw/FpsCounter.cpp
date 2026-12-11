@@ -116,14 +116,14 @@ namespace
 
 		if (frameTimesMs.empty())
 		{
-			sprintf_s(g_text, "FPS %u", framesLastSecond);
+			snprintf(g_text, sizeof(g_text), "FPS %u", framesLastSecond);
 			return;
 		}
 
 		const double average = frameTimesMs.size() * 1000.0 * Time::g_qpcFrequency / (last - first) / 1000.0;
 		const double low1 = getLowFps(frameTimesMs, 0.01);
 		const double low01 = getLowFps(frameTimesMs, 0.001);
-		sprintf_s(g_text, "FPS %u | avg %.1f | 1%% low %.1f | 0.1%% low %.1f",
+		snprintf(g_text, sizeof(g_text), "FPS %u | avg %.1f | 1%% low %.1f | 0.1%% low %.1f",
 			framesLastSecond, average, low1, low01);
 	}
 
@@ -285,8 +285,8 @@ namespace DDraw
 			const double low1 = frameTimesMs.empty() ? 0 : getLowFps(frameTimesMs, 0.01);
 			const double low01 = frameTimesMs.empty() ? 0 : getLowFps(frameTimesMs, 0.001);
 
-			char text[200] = {};
-			sprintf_s(text, "Frame rate summary: %llu frames in %.1f s, average %.1f FPS, 1%% low %.1f, 0.1%% low %.1f"
+			char text[256] = {};
+			snprintf(text, sizeof(text), "Frame rate summary: %llu frames in %.1f s, average %.1f FPS, 1%% low %.1f, 0.1%% low %.1f"
 				" (lows exclude pauses of 1 s or more)",
 				g_sessionFrames, seconds, (g_sessionFrames - 1) / seconds, low1, low01);
 			Compat::Log() << text;
@@ -301,7 +301,7 @@ namespace DDraw
 				over100 += frameTimeMs > 100;
 				over250 += frameTimeMs > 250;
 			}
-			sprintf_s(text, "Long frames: %u over 50 ms, %u over 100 ms, %u over 250 ms (out of %u)",
+			snprintf(text, sizeof(text), "Long frames: %u over 50 ms, %u over 100 ms, %u over 250 ms (out of %u)",
 				over50, over100, over250, static_cast<unsigned>(g_sessionFrameTimesMs.size()));
 			Compat::Log() << text;
 		}

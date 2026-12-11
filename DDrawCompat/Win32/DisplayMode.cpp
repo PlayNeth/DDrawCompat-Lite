@@ -35,7 +35,6 @@ namespace
 
 	DWORD g_origBpp = 0;
 	DWORD g_currentBpp = 0;
-	DWORD g_lastBpp = 0;
 
 	BOOL WINAPI dwm8And16BitIsShimAppliedCallOut();
 	BOOL WINAPI seComHookInterface(CLSID* clsid, GUID* iid, DWORD unk1, DWORD unk2);
@@ -71,8 +70,10 @@ namespace
 		{
 			if (lpDevMode)
 			{
-				g_currentBpp = lpDevMode->dmBitsPerPel;
-				g_lastBpp = lpDevMode->dmBitsPerPel;
+				if (lpDevMode->dmFields & DM_BITSPERPEL)
+				{
+					g_currentBpp = lpDevMode->dmBitsPerPel;  // (otherwise the color depth is left as it was)
+				}
 			}
 			else
 			{
@@ -317,7 +318,6 @@ namespace Win32
 			EnumDisplaySettingsEx(nullptr, ENUM_CURRENT_SETTINGS, &devMode, 0);
 			g_origBpp = devMode.dmBitsPerPel;
 			g_currentBpp = g_origBpp;
-			g_lastBpp = g_origBpp;
 
 			if (32 != devMode.dmBitsPerPel)
 			{

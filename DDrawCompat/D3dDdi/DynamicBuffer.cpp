@@ -71,6 +71,10 @@ namespace D3dDdi
 	INT DynamicBuffer::load(const void* src, UINT count)
 	{
 		UINT size = count * m_stride;
+		if (size > m_size)
+		{
+			return -1;  // (more than the whole buffer: the caller draws from system memory instead)
+		}
 		if (m_pos + size > m_size)
 		{
 			m_pos = 0;

@@ -38,12 +38,12 @@ namespace D3dDdi
 		: m_origVtable(CompatVtable<D3DDDI_DEVICEFUNCS>::s_origVtable)
 		, m_adapter(adapter)
 		, m_device(device)
-		, m_isSrcColorKeySupported(checkSrcColorKeySupport())
 		, m_renderTarget(nullptr)
 		, m_renderTargetSubResourceIndex(0)
 		, m_sharedPrimary(nullptr)
 		, m_drawPrimitive(*this)
 		, m_state(*this)
+		, m_isSrcColorKeySupported(checkSrcColorKeySupport())  // (declared last: runs with the rest set up)
 	{
 	}
 
@@ -324,6 +324,10 @@ namespace D3dDdi
 		HRESULT result = m_origVtable.pfnDestroyResource(m_device, resource);
 		if (SUCCEEDED(result))
 		{
+			if (m_renderTarget && resource == *m_renderTarget)
+			{
+				m_renderTarget = nullptr;  // (left pointing at the destroyed resource, used by the next draw)
+			}
 			m_resources.erase(resource);
 			if (resource == m_sharedPrimary)
 			{

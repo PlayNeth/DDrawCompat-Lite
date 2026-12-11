@@ -33,18 +33,27 @@ namespace
 		PIMAGE_IMPORT_DESCRIPTOR importDesc = reinterpret_cast<PIMAGE_IMPORT_DESCRIPTOR>(moduleBase +
 			ntHeaders->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress);
 
+		if (0 == ntHeaders->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress)
+		{
+			return nullptr;
+		}
+
 		for (PIMAGE_IMPORT_DESCRIPTOR desc = importDesc;
 			0 != desc->Characteristics && 0xFFFF != desc->Name;
 			++desc)
 		{
+			if (0 == desc->OriginalFirstThunk)
+			{
+				continue;  // the names are only in the bound slots, overwritten by now
+			}
 			auto thunk = reinterpret_cast<PIMAGE_THUNK_DATA>(moduleBase + desc->FirstThunk);
 			auto origThunk = reinterpret_cast<PIMAGE_THUNK_DATA>(moduleBase + desc->OriginalFirstThunk);
 			while (0 != thunk->u1.AddressOfData && 0 != origThunk->u1.AddressOfData)
 			{
-				auto origImport = reinterpret_cast<PIMAGE_IMPORT_BY_NAME>(
-					moduleBase + origThunk->u1.AddressOfData);
-
-				if (0 == strcmp(origImport->Name, procName))
+				// (An import by ordinal has no name.)
+				if (!IMAGE_SNAP_BY_ORDINAL(origThunk->u1.Ordinal) &&
+					0 == strcmp(reinterpret_cast<PIMAGE_IMPORT_BY_NAME>(
+						moduleBase + origThunk->u1.AddressOfData)->Name, procName))
 				{
 					return reinterpret_cast<FARPROC*>(&thunk->u1.Function);
 				}
@@ -362,11 +371,12 @@ namespace Compat
 		if (func)
 		{
 			LOG_DEBUG << "Hooking function via IAT: " << funcName << " (" << funcPtrToStr(*func) << ')';
+			// Executable too: some linkers put the import table in the code section.
 			DWORD oldProtect = 0;
-			VirtualProtect(func, sizeof(func), PAGE_READWRITE, &oldProtect);
+			VirtualProtect(func, sizeof(*func), PAGE_EXECUTE_READWRITE, &oldProtect);
 			*func = static_cast<FARPROC>(newFuncPtr);
 			DWORD dummy = 0;
-			VirtualProtect(func, sizeof(func), oldProtect, &dummy);
+			VirtualProtect(func, sizeof(*func), oldProtect, &dummy);
 		}
 	}
 

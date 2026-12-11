@@ -333,6 +333,9 @@
     <ClInclude Include="Win32\WaitFunctions.h">
       <Filter>Header Files\Win32</Filter>
     </ClInclude>
+    <ClInclude Include="Win32\Thread.h">
+      <Filter>Header Files\Win32</Filter>
+    </ClInclude>
     <ClInclude Include="Direct3d\Direct3dMaterial.h">
       <Filter>Header Files\Direct3d</Filter>
     </ClInclude>
@@ -397,6 +400,9 @@
       <Filter>Header Files\Common</Filter>
     </ClInclude>
     <ClInclude Include="Common\Disasm.h">
+      <Filter>Header Files\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\CrashLog.h">
       <Filter>Header Files\Common</Filter>
     </ClInclude>
   </ItemGroup>
@@ -575,6 +581,9 @@
     <ClCompile Include="Win32\WaitFunctions.cpp">
       <Filter>Source Files\Win32</Filter>
     </ClCompile>
+    <ClCompile Include="Win32\Thread.cpp">
+      <Filter>Source Files\Win32</Filter>
+    </ClCompile>
     <ClCompile Include="Direct3d\Direct3dMaterial.cpp">
       <Filter>Source Files\Direct3d</Filter>
     </ClCompile>
@@ -627,6 +636,9 @@
       <Filter>Source Files\Common</Filter>
     </ClCompile>
     <ClCompile Include="Common\Disasm.cpp">
+      <Filter>Source Files\Common</Filter>
+    </ClCompile>
+    <ClCompile Include="Common\CrashLog.cpp">
       <Filter>Source Files\Common</Filter>
     </ClCompile>
   </ItemGroup>

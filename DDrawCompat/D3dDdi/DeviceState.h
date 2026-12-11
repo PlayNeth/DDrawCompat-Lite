@@ -35,8 +35,8 @@ namespace D3dDdi
 		void removeTexture(HANDLE texture);
 
 	private:
-		typedef std::tuple<FLOAT, FLOAT, FLOAT, FLOAT> ShaderConstF;
-		typedef std::tuple<INT, INT, INT, INT> ShaderConstI;
+		typedef std::array<FLOAT, 4> ShaderConstF;  // (trivially copyable, unlike std::tuple: compared and copied with memcmp/memcpy)
+		typedef std::array<INT, 4> ShaderConstI;
 
 		HRESULT deleteShader(HANDLE shader, HANDLE& currentShader,
 			HRESULT(APIENTRY* origDeleteShaderFunc)(HANDLE, HANDLE));

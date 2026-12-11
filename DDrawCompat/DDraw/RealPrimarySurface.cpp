@@ -2,6 +2,8 @@
 #include <memory>
 #include <vector>
 
+#include <emmintrin.h>
+
 #include <Common/CompatPtr.h>
 #include <Common/Hook.h>
 #include <Common/Time.h>
@@ -563,9 +565,11 @@ namespace DDraw
 			qpcNow = Time::queryPerformanceCounter();
 		}
 
-		// Spin for the remainder for accurate frame pacing.
+		// Spin for the remainder for accurate frame pacing (with PAUSE: less power, and the other
+		// hyperthread of the core gets on).
 		while (qpcWaitEnd - qpcNow > 0)
 		{
+			_mm_pause();
 			qpcNow = Time::queryPerformanceCounter();
 		}
 

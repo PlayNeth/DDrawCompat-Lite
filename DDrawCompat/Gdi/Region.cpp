@@ -127,17 +127,17 @@ namespace Gdi
 		return combineRegions(*this, other, RGN_DIFF);
 	}
 
-	Region Region::operator&=(const Region& other)
+	Region& Region::operator&=(const Region& other)
 	{
 		return combine(other, RGN_AND);
 	}
 
-	Region Region::operator|=(const Region& other)
+	Region& Region::operator|=(const Region& other)
 	{
 		return combine(other, RGN_OR);
 	}
 
-	Region Region::operator-=(const Region& other)
+	Region& Region::operator-=(const Region& other)
 	{
 		return combine(other, RGN_DIFF);
 	}

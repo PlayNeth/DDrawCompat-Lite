@@ -34,7 +34,7 @@ namespace
 	struct XbgrFormatInfo : AbgrFormatInfo
 	{
 		XbgrFormatInfo(BYTE unusedBitCount, BYTE blueBitCount, BYTE greenBitCount, BYTE redBitCount)
-			: AbgrFormatInfo(0, redBitCount, greenBitCount, blueBitCount)
+			: AbgrFormatInfo(0, blueBitCount, greenBitCount, redBitCount)  // (AbgrFormatInfo takes blue first)
 		{
 			bytesPerPixel = (unusedBitCount + redBitCount + greenBitCount + blueBitCount + 7) / 8;
 		}

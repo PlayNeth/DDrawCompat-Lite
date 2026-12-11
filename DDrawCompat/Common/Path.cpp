@@ -4,7 +4,7 @@ namespace Compat
 {
 	std::filesystem::path getModulePath(HMODULE module)
 	{
-		wchar_t path[MAX_PATH];
+		wchar_t path[MAX_PATH] = {};  // (left empty, not unset, if the call fails)
 		GetModuleFileNameW(module, path, MAX_PATH);
 		return path;
 	}

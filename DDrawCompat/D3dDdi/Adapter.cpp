@@ -35,6 +35,7 @@ namespace D3dDdi
 		, m_runtimeVersion(data.Version)
 		, m_driverVersion(data.DriverVersion)
 		, m_d3dExtendedCaps{}
+		, m_ddrawCaps{}  // (read by the color key check even when there is no adapter to fill it)
 		, m_isP8FormatMissing(-1)
 	{
 		if (m_adapter)

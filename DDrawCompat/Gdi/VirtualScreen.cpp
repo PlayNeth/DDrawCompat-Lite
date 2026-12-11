@@ -155,9 +155,17 @@ namespace Gdi
 			}
 
 			auto primary(DDraw::PrimarySurface::getPrimary());
+			if (!primary)
+			{
+				return nullptr;
+			}
 			CompatPtr<IUnknown> ddUnk;
 			primary->GetDDInterface(primary, reinterpret_cast<void**>(&ddUnk.getRef()));
 			CompatPtr<IDirectDraw7> dd(ddUnk);
+			if (!dd)
+			{
+				return nullptr;
+			}
 
 			CompatPtr<IDirectDrawSurface7> surface;
 			dd.get()->lpVtbl->CreateSurface(dd, &desc, &surface.getRef(), nullptr);
@@ -192,7 +200,8 @@ namespace Gdi
 		DDSURFACEDESC2 getSurfaceDesc(const RECT& rect)
 		{
 			Compat::ScopedCriticalSection lock(g_cs);
-			if (rect.left < g_bounds.left || rect.top < g_bounds.top ||
+			if (!g_surfaceView ||  // (no mapping: lpSurface would point at address 8)
+				rect.left < g_bounds.left || rect.top < g_bounds.top ||
 				rect.right > g_bounds.right || rect.bottom > g_bounds.bottom)
 			{
 				return {};

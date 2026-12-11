@@ -1,5 +1,7 @@
 #include <algorithm>
 
+#include <emmintrin.h>
+
 #include <Common/Log.h>
 #include <Config/Config.h>
 #include <D3dDdi/DrawPrimitive.h>
@@ -45,6 +47,52 @@ namespace
 			min = value;
 		}
 	}
+
+	// The lowest and highest index of an index list (count > 0), 8 at a time with SSE2. SSE2 only has
+	// signed 16-bit min/max, so the indices are flipped to signed order by toggling their top bit.
+	void getIndexRange(const UINT16* indices, UINT count, UINT& minIndex, UINT& maxIndex)
+	{
+		UINT i = 0;
+		UINT16 lo = 0xFFFF;
+		UINT16 hi = 0;
+		if (count >= 8)
+		{
+			const __m128i bias = _mm_set1_epi16(-0x8000);
+			__m128i vmin = _mm_set1_epi16(0x7FFF);
+			__m128i vmax = _mm_set1_epi16(-0x8000);
+			for (; i + 8 <= count; i += 8)
+			{
+				const __m128i v = _mm_xor_si128(
+					_mm_loadu_si128(reinterpret_cast<const __m128i*>(indices + i)), bias);
+				vmin = _mm_min_epi16(vmin, v);
+				vmax = _mm_max_epi16(vmax, v);
+			}
+			vmin = _mm_min_epi16(vmin, _mm_shuffle_epi32(vmin, _MM_SHUFFLE(1, 0, 3, 2)));
+			vmin = _mm_min_epi16(vmin, _mm_shuffle_epi32(vmin, _MM_SHUFFLE(2, 3, 0, 1)));
+			vmin = _mm_min_epi16(vmin, _mm_shufflelo_epi16(vmin, _MM_SHUFFLE(2, 3, 0, 1)));
+			vmax = _mm_max_epi16(vmax, _mm_shuffle_epi32(vmax, _MM_SHUFFLE(1, 0, 3, 2)));
+			vmax = _mm_max_epi16(vmax, _mm_shuffle_epi32(vmax, _MM_SHUFFLE(2, 3, 0, 1)));
+			vmax = _mm_max_epi16(vmax, _mm_shufflelo_epi16(vmax, _MM_SHUFFLE(2, 3, 0, 1)));
+			lo = static_cast<UINT16>(_mm_cvtsi128_si32(vmin) ^ 0x8000);
+			hi = static_cast<UINT16>(_mm_cvtsi128_si32(vmax) ^ 0x8000);
+		}
+		for (; i < count; ++i)
+		{
+			lo = (std::min)(lo, indices[i]);
+			hi = (std::max)(hi, indices[i]);
+		}
+		minIndex = lo;
+		maxIndex = hi;
+	}
+
+	// Appends count uninitialized indices and returns where they start: resize keeps the vector's
+	// geometric growth, and plain stores in a loop let the compiler vectorize what fills them.
+	UINT16* appendIndexSpace(std::vector<UINT16>& indices, UINT count)
+	{
+		const std::size_t size = indices.size();
+		indices.resize(size + count);
+		return indices.data() + size;
+	}
 }
 
 namespace D3dDdi
@@ -88,10 +136,11 @@ namespace D3dDdi
 		UINT vertexCount = maxIndex - minIndex + 1;
 		if (vertexCount <= count)
 		{
-			INT delta = getBatchedVertexCount() - minIndex;
+			const UINT16 delta = static_cast<UINT16>(getBatchedVertexCount() - minIndex);
+			UINT16* out = appendIndexSpace(m_batched.indices, count);
 			for (UINT i = 0; i < count; ++i)
 			{
-				m_batched.indices.push_back(static_cast<UINT16>(indices[i] + delta));
+				out[i] = static_cast<UINT16>(indices[i] + delta);
 			}
 			appendVertices(baseVertexIndex + minIndex, vertexCount);
 			return;
@@ -141,9 +190,10 @@ namespace D3dDdi
 
 	void DrawPrimitive::appendIndexRangeWithoutRebase(UINT base, UINT count)
 	{
-		for (UINT i = base; i < base + count; ++i)
+		UINT16* out = appendIndexSpace(m_batched.indices, count);
+		for (UINT i = 0; i < count; ++i)
 		{
-			m_batched.indices.push_back(static_cast<UINT16>(i));
+			out[i] = static_cast<UINT16>(base + i);
 		}
 		updateMin(m_batched.minIndex, base);
 		updateMax(m_batched.maxIndex, base + count - 1);
@@ -153,9 +203,11 @@ namespace D3dDdi
 		INT baseVertexIndex, UINT minIndex, UINT maxIndex)
 	{
 		rebaseIndices();
+		const UINT16 delta = static_cast<UINT16>(baseVertexIndex);
+		UINT16* out = appendIndexSpace(m_batched.indices, count);
 		for (UINT i = 0; i < count; ++i)
 		{
-			m_batched.indices.push_back(static_cast<UINT16>(baseVertexIndex + indices[i]));
+			out[i] = static_cast<UINT16>(indices[i] + delta);
 		}
 		updateMin(m_batched.minIndex, baseVertexIndex + minIndex);
 		updateMax(m_batched.maxIndex, baseVertexIndex + maxIndex);
@@ -486,26 +538,33 @@ namespace D3dDdi
 		D3DDDIARG_DRAWINDEXEDPRIMITIVE2 data, const UINT16* indices, const UINT* flagBuffer)
 	{
 		auto indexCount = getVertexCount(data.PrimitiveType, data.PrimitiveCount);
-		auto [min, max] = std::minmax_element(indices, indices + indexCount);
-		data.MinIndex = *min;
-		data.NumVertices = *max - *min + 1;
+		if (0 == indexCount || 0 == m_streamSource.stride)
+		{
+			return S_OK;  // (nothing to draw: no indices to take a range from, and no vertex size to divide by)
+		}
+
+		UINT minIndex = 0;
+		UINT maxIndex = 0;
+		getIndexRange(indices, indexCount, minIndex, maxIndex);
+		data.MinIndex = minIndex;
+		data.NumVertices = maxIndex - minIndex + 1;
+		const INT baseVertexIndex = data.BaseVertexOffset / static_cast<INT>(m_streamSource.stride);
 
 		if (0 == m_batched.primitiveCount || flagBuffer ||
-			!appendPrimitives(data.PrimitiveType, data.BaseVertexOffset / static_cast<INT>(m_streamSource.stride),
-				data.PrimitiveCount, indices, *min, *max))
+			!appendPrimitives(data.PrimitiveType, baseVertexIndex, data.PrimitiveCount, indices, minIndex, maxIndex))
 		{
 			flushPrimitives();
-			m_batched.baseVertexIndex = data.BaseVertexOffset / static_cast<INT>(m_streamSource.stride);
+			m_batched.baseVertexIndex = baseVertexIndex;
 			if (m_streamSource.vertices)
 			{
-				appendIndexedVerticesWithoutRebase(indices, indexCount, m_batched.baseVertexIndex, *min, *max);
+				appendIndexedVerticesWithoutRebase(indices, indexCount, m_batched.baseVertexIndex, minIndex, maxIndex);
 				m_batched.baseVertexIndex = 0;
 			}
 			else
 			{
 				m_batched.indices.assign(indices, indices + indexCount);
-				m_batched.minIndex = *min;
-				m_batched.maxIndex = *max;
+				m_batched.minIndex = minIndex;
+				m_batched.maxIndex = maxIndex;
 			}
 			m_batched.primitiveType = data.PrimitiveType;
 			m_batched.primitiveCount = data.PrimitiveCount;
@@ -603,6 +662,11 @@ namespace D3dDdi
 
 	INT DrawPrimitive::loadIndices(const void* indices, UINT count)
 	{
+		if (count * sizeof(UINT16) > m_indexBuffer.getSize())
+		{
+			return -1;  // (too many for the buffer: drawn from system memory, the buffer kept for later)
+		}
+
 		INT startIndex = m_indexBuffer.load(indices, count);
 		if (startIndex >= 0)
 		{

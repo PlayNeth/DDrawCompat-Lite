@@ -655,6 +655,11 @@ namespace
 	template <typename Pixel>
 	void colorFill(BYTE* dst, DWORD dstPitch, DWORD dstWidth, DWORD dstHeight, DWORD color)
 	{
+		if (0 == dstWidth || 0 == dstHeight)
+		{
+			return;  // (the row copies below count down from dstHeight - 1)
+		}
+
 		DWORD c = 0;
 		memset(&c, color, sizeof(Pixel));
 		if (c == color)
@@ -688,6 +693,10 @@ namespace DDraw
 			const void* src, DWORD srcPitch, LONG srcWidth, LONG srcHeight,
 			DWORD bytesPerPixel, const DWORD* dstColorKey, const DWORD* srcColorKey)
 		{
+			if (0 == dstWidth || 0 == dstHeight || 0 == srcWidth || 0 == srcHeight)
+			{
+				return;  // (nothing to copy, and the stretch steps divide by the destination's size)
+			}
 			::blt(static_cast<BYTE*>(dst), dstPitch, dstWidth, dstHeight,
 				static_cast<const BYTE*>(src), srcPitch, srcWidth, srcHeight,
 				bytesPerPixel, dstColorKey, srcColorKey);

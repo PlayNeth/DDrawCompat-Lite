@@ -185,6 +185,13 @@ namespace D3dDdi
 		}
 
 		fixResourceData(device, reinterpret_cast<D3DDDIARG_CREATERESOURCE&>(m_fixedData));
+		if (m_fixedData.pSurfList != m_fixedData.surfaceData.data())
+		{
+			// Split into tiles: the list was built in a buffer the next split reuses, while this
+			// resource keeps reading it (locks, blits), so it gets its own copy.
+			m_fixedData.surfaceData.assign(m_fixedData.pSurfList, m_fixedData.pSurfList + m_fixedData.SurfCount);
+			m_fixedData.pSurfList = m_fixedData.surfaceData.data();
+		}
 		m_formatInfo = getFormatInfo(m_fixedData.Format);
 
 		HRESULT result = createResourceFunc(device, reinterpret_cast<Arg*>(&m_fixedData));
@@ -564,6 +571,10 @@ namespace D3dDdi
 		std::uintptr_t bufferSize = reinterpret_cast<std::uintptr_t>(surfaceInfo.back().pSysMem) +
 			surfaceInfo.back().SysMemPitch * surfaceInfo.back().Height + 8;
 		m_lockBuffer.reset(HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, bufferSize));
+		if (!m_lockBuffer)
+		{
+			return;  // (out of memory: no system memory copy, as when the driver refuses one)
+		}
 
 		BYTE* bufferStart = static_cast<BYTE*>(m_lockBuffer.get());
 		if (0 == reinterpret_cast<std::uintptr_t>(bufferStart) % 16)
@@ -885,7 +896,7 @@ namespace D3dDdi
 		{
 			const auto& flags = m_fixedData.Flags;
 			char key[128] = {};
-			sprintf_s(key, "%ux%u format %u%s%s%s%s%s", m_fixedData.pSurfList[0].Width, m_fixedData.pSurfList[0].Height,
+			snprintf(key, sizeof(key), "%ux%u format %u%s%s%s%s%s", m_fixedData.pSurfList[0].Width, m_fixedData.pSurfList[0].Height,
 				static_cast<UINT>(m_fixedData.Format),
 				flags.Primary ? " primary" : "", flags.RenderTarget ? " render target" : "",
 				flags.Texture ? " texture" : "", flags.ZBuffer ? " z-buffer" : "", flags.Overlay ? " overlay" : "");

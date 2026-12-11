@@ -27,7 +27,8 @@ namespace Config
 	extern bool palettizedTextures;
 	extern bool dialogColors;
 	extern bool fastWriteOnlyLocks;
-	extern unsigned cpuAffinity;         // CPU core bit mask, 0 = app (unchanged)
+	extern unsigned cpuAffinity;         // the game's threads' CPU core bit mask, 0 = app (unchanged)
+	extern bool heapZero;                // the game's HeapAlloc memory comes zeroed
 	extern unsigned cpuSpeed;            // reported CPU speed in MHz, 0 = app (unchanged)
 	extern unsigned videoMemory;         // reported video memory in MB, 0 = app (unchanged)
 	extern unsigned systemMemory;        // reported physical memory in MB, 0 = app (unchanged)

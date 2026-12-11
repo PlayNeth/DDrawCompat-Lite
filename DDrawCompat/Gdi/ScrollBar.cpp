@@ -34,9 +34,7 @@ namespace Gdi
 		, m_sbi{}
 		, m_isVertical(isVertical(hwnd, bar))
 		, m_arrowSize(CALL_ORIG_FUNC(GetSystemMetrics)(m_isVertical ? SM_CYVSCROLL : SM_CXHSCROLL))
-		, m_left(m_isVertical ? &RECT::left : &RECT::top)
 		, m_top(m_isVertical ? &RECT::top : &RECT::left)
-		, m_right(m_isVertical ? &RECT::right : &RECT::bottom)
 		, m_bottom(m_isVertical ? &RECT::bottom : &RECT::right)
 		, m_trackedChildId(-1)
 		, m_trackedThumbOffset(0)

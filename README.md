@@ -4,7 +4,7 @@ A fork of DDrawCompat v0.3.2 (with narzoul's Windows 11 24H2 fix) kept intention
 
 | Setting | Values (default first) | Notes |
 |---|---|---|
-| Logging | `off`, `on`, `verbose` | No log file unless enabled; `verbose` adds mode/surface/device details and a frame rate summary |
+| Logging | `off`, `on`, `verbose` | No log file unless enabled; when on, crashes and the way the game exits are logged too; `verbose` adds mode/surface/device details and a frame rate summary |
 | FpsCounter | `off`, `on` | Overlay with current FPS, average, 1% and 0.1% lows (fullscreen) |
 | PalettizedTextures | `off`, `on` | Emulates 8-bit palettized textures for games that need them (when on, games that could use either may pick 8-bit) |
 | FastWriteOnlyLocks | `on`, `off` | Skips reading the screen back from the GPU when a game only writes to it (large speedup in games like NFS: Porsche) |
@@ -12,7 +12,8 @@ A fork of DDrawCompat v0.3.2 (with narzoul's Windows 11 24H2 fix) kept intention
 | AlternatePixelCenter | `off`, `on`, `custom(N)` | Shifts pre-transformed vertices by -0.5 or N/100 pixel; points and lines are left alone |
 | VSync | `app`, `off`, `on(N)` | Overrides the game's flip interval |
 | FpsLimiter | `off`, `flipstart(N)`, `flipend(N)` | Caps the flip rate to N FPS |
-| CpuAffinity | `1`, `app`, `all`, core list | Cores the game runs on (v0.3.2 always used core 1) |
+| CpuAffinity | `1`, `app`, `all`, core list | Cores the game's own threads run on (v0.3.2 put the whole process on core 1); sound, graphics driver and recorder threads are left on any core |
+| HeapZero | `on`, `off` | The game's heap allocations come zeroed, as on Windows 9x (fixes crashes in games that read memory before writing it) |
 | CpuSpeed | `2000`, `app`, MHz | Fakes the registry `~MHz` value only |
 | VideoMemory | `256`, `app`, MB | Fakes DirectDraw `GetCaps`/`GetAvailableVidMem` |
 | SystemMemory | `1024`, `app`, MB | Fakes `GlobalMemoryStatus(Ex)` physical memory |
@@ -45,7 +46,7 @@ Once you start the game, a log file should be created in the same directory with
 Delete DDrawCompat's ddraw.dll file from the game's directory. You can also delete any leftover log files (DDrawCompat-\*.log or ddraw.log).
 
 ### Configuration
-There are currently no configuration options available, but this is expected to change in an upcoming release.
+See the settings table at the top and the sample `DDrawCompat.ini`.
 
 ### Development
 DDrawCompat-Lite is built with LLVM's Clang in Visual Studio (the "C++ Clang tools for Windows" component, platform toolset `ClangCL`), against the Windows SDK and WDK headers.

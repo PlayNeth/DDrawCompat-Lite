@@ -5,6 +5,7 @@
 #include <timeapi.h>
 #include <Uxtheme.h>
 
+#include <Common/CrashLog.h>
 #include <Common/Hook.h>
 #include <Common/Log.h>
 #include <Common/Path.h>
@@ -25,6 +26,7 @@
 #include <Win32/MemoryManagement.h>
 #include <Win32/MsgHooks.h>
 #include <Win32/Registry.h>
+#include <Win32/Thread.h>
 #include <Win32/WaitFunctions.h>
 
 HRESULT WINAPI SetAppCompatData(DWORD, DWORD);
@@ -110,26 +112,6 @@ namespace
 
 		return (!Compat::isEqual(currentDllPath, ddrawDllPath) && GetModuleHandleW(ddrawDllPath.c_str())) ||
 			(!Compat::isEqual(currentDllPath, dciman32DllPath) && GetModuleHandleW(dciman32DllPath.c_str()));
-	}
-
-	void applyCpuAffinity()
-	{
-		if (0 == Config::cpuAffinity)
-		{
-			return;
-		}
-
-		DWORD_PTR processMask = 0;
-		DWORD_PTR systemMask = 0;
-		GetProcessAffinityMask(GetCurrentProcess(), &processMask, &systemMask);
-		DWORD_PTR mask = Config::cpuAffinity & systemMask;
-		if (0 == mask)
-		{
-			Compat::Log() << "CpuAffinity: none of the configured cores exist, using core 1";
-			mask = 1;
-		}
-		SetProcessAffinityMask(GetCurrentProcess(), mask);
-		LOG_VERBOSE << "CPU affinity mask: " << Compat::hex(mask) << " (system: " << Compat::hex(systemMask) << ')';
 	}
 
 	void printEnvironmentVariable(const char* var)
@@ -226,6 +208,9 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 
 		Dll::pinModule(Dll::g_origDDrawModule);
 		Dll::pinModule(Dll::g_currentModule);
+		// Only now, with DDrawCompat pinned: a DllMain that returned FALSE above would unload it and
+		// leave the crash handler and the exit hooks pointing into freed memory.
+		Compat::CrashLog::installHooks();
 
 		HMODULE origModule = Dll::g_origDDrawModule;
 		VISIT_DDRAW_PROCS(LOAD_ORIG_PROC);
@@ -243,7 +228,8 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 
 		const BOOL disablePriorityBoost = TRUE;
 		SetProcessPriorityBoost(GetCurrentProcess(), disablePriorityBoost);
-		applyCpuAffinity();
+		Win32::Thread::applyCpuAffinity();
+		Win32::Thread::installHooks();
 		timeBeginPeriod(1);
 		setDpiAwareness();
 		SetThemeAppProperties(0);
@@ -253,8 +239,12 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 		Win32::MsgHooks::installHooks();
 		Time::init();
 
-		const DWORD disableMaxWindowedMode = 12;
-		CALL_ORIG_PROC(SetAppCompatData)(disableMaxWindowedMode, 0);
+		// (Undocumented, so not in every ddraw.dll: Wine's has none.)
+		if (Dll::g_origProcs.SetAppCompatData)
+		{
+			const DWORD disableMaxWindowedMode = 12;
+			CALL_ORIG_PROC(SetAppCompatData)(disableMaxWindowedMode, 0);
+		}
 
 		Compat::Log() << "DDrawCompat loaded successfully";
 	}
@@ -267,6 +257,10 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 			D3dDdi::Stats::log();
 		}
 		Compat::Log() << "DDrawCompat detached successfully";
+	}
+	else if (fdwReason == DLL_THREAD_ATTACH)
+	{
+		Win32::Thread::pinNewThread();
 	}
 	else if (fdwReason == DLL_THREAD_DETACH)
 	{

@@ -484,7 +484,7 @@ namespace
 		OF_NONE,                            // 0F C8 (C8+rd)
 		OF_NONE,                            // 0F C9 (C8+rd)
 		OF_NONE,                            // 0F CA (C8+rd)
-		OF_NONE,                            // 0F C8 (C8+rd)
+		OF_NONE,                            // 0F CB (C8+rd)
 		OF_NONE,                            // 0F CC (C8+rd)
 		OF_NONE,                            // 0F CD (C8+rd)
 		OF_NONE,                            // 0F CE (C8+rd)
@@ -551,6 +551,10 @@ namespace Compat
 
 		while (opcodeFlags & OF_PREFIX)
 		{
+			if (length >= 14)
+			{
+				return 0;   // (an instruction is at most 15 bytes long)
+			}
 			prefixFlags |= opcodeFlags & (OF_PREFIX_AS | OF_PREFIX_OS);
 			opcodeFlags = g_opcodeFlags[instr[length]];
 			++length;
@@ -605,8 +609,7 @@ namespace Compat
 						length += 2;   // disp16
 					}
 				}
-				else if (4 == rm && 5 == (instr[length] & 7) ||
-					5 == rm)
+				else if ((4 == rm && 5 == (instr[length] & 7)) || 5 == rm)   // (SIB base 5, or disp32 alone)
 				{
 					length += 4;   // disp32
 				}
