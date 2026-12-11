@@ -10,6 +10,7 @@ namespace DDraw
 	{
 		DDSURFACEDESC2 getDisplayMode(CompatRef<IDirectDraw7> dd);
 		DDPIXELFORMAT getRgbPixelFormat(DWORD bpp);
+		HWND getExclusiveWindow();  // the window of the last exclusive SetCooperativeLevel, if still exclusive
 		void logSurfaceSummary();
 		void suppressEmulatedDirectDraw(GUID*& guid);
 

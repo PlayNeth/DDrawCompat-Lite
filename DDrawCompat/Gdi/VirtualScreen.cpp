@@ -38,10 +38,14 @@ namespace
 	std::map<HDC, VirtualScreenDc> g_dcs;
 
 	BOOL CALLBACK addMonitorRectToRegion(
-		HMONITOR /*hMonitor*/, HDC /*hdcMonitor*/, LPRECT lprcMonitor, LPARAM dwData)
+		HMONITOR hMonitor, HDC /*hdcMonitor*/, LPRECT lprcMonitor, LPARAM dwData)
 	{
 		Gdi::Region& virtualScreenRegion = *reinterpret_cast<Gdi::Region*>(dwData);
-		Gdi::Region monitorRegion(*lprcMonitor);
+		// Display = borderless: GDI's screen copy has the primary monitor in the game's mode, the size
+		// of the game's primary surface it is presented with.
+		const bool isPretended = Win32::DisplayMode::isBorderless() &&
+			hMonitor == MonitorFromPoint({}, MONITOR_DEFAULTTOPRIMARY);
+		Gdi::Region monitorRegion(isPretended ? Win32::DisplayMode::getVirtualMonitorRect() : *lprcMonitor);
 		virtualScreenRegion |= monitorRegion;
 		return TRUE;
 	}

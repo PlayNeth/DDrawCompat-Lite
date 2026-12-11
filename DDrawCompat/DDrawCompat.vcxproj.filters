@@ -333,6 +333,9 @@
     <ClInclude Include="Win32\WaitFunctions.h">
       <Filter>Header Files\Win32</Filter>
     </ClInclude>
+    <ClInclude Include="Win32\ScreenMapping.h">
+      <Filter>Header Files\Win32</Filter>
+    </ClInclude>
     <ClInclude Include="Win32\Thread.h">
       <Filter>Header Files\Win32</Filter>
     </ClInclude>
@@ -579,6 +582,9 @@
       <Filter>Source Files\DDraw</Filter>
     </ClCompile>
     <ClCompile Include="Win32\WaitFunctions.cpp">
+      <Filter>Source Files\Win32</Filter>
+    </ClCompile>
+    <ClCompile Include="Win32\ScreenMapping.cpp">
       <Filter>Source Files\Win32</Filter>
     </ClCompile>
     <ClCompile Include="Win32\Thread.cpp">

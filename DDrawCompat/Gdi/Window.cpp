@@ -7,11 +7,14 @@
 #include <Common/Log.h>
 #include <D3dDdi/KernelModeThunks.h>
 #include <D3dDdi/ScopedCriticalSection.h>
+#include <DDraw/DirectDraw.h>
 #include <DDraw/RealPrimarySurface.h>
+#include <DDraw/Surfaces/PrimarySurface.h>
 #include <Gdi/Gdi.h>
 #include <Gdi/PresentationWindow.h>
 #include <Gdi/VirtualScreen.h>
 #include <Gdi/Window.h>
+#include <Win32/DisplayMode.h>
 
 namespace
 {
@@ -371,6 +374,14 @@ namespace Gdi
 					if (it->second.isLayered)
 					{
 						SetWindowRgn(hwnd, Gdi::Region(it->second.windowRegion).release(), FALSE);
+					}
+					else if (Win32::DisplayMode::isBorderless() &&
+						(hwnd == DDraw::DirectDraw::getExclusiveWindow() || hwnd == DDraw::PrimarySurface::getDeviceWindow()))
+					{
+						// Display = borderless: the fullscreen window covers the whole real monitor, of which GDI's
+						// screen (the game's mode) is only a part. Cut to that part, the rest of the window would
+						// let the mouse through to the windows behind it.
+						SetWindowRgn(hwnd, nullptr, FALSE);
 					}
 					else
 					{

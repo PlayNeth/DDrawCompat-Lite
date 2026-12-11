@@ -22,6 +22,8 @@ namespace Config
 	bool fastWriteOnlyLocks = true;
 	unsigned cpuAffinity = 1;
 	bool heapZero = true;
+	Display display = Display::SWITCH;
+	bool dpiAware = true;
 
 	// Defaults for the reported hardware: what a DirectX 7 era game expects to see, and small enough
 	// to avoid the integer overflows many of them hit on modern systems (CPU speed in Hz overflowing
@@ -172,6 +174,19 @@ namespace
 			if ("on" == value.name) { Config::logging = Config::Logging::ON; return true; }
 			if ("verbose" == value.name) { Config::logging = Config::Logging::VERBOSE; return true; }
 			return false;
+		}
+
+		if ("display" == key)
+		{
+			if (value.hasParam) { return false; }
+			if ("switch" == value.name) { Config::display = Config::Display::SWITCH; return true; }
+			if ("borderless" == value.name) { Config::display = Config::Display::BORDERLESS; return true; }
+			return false;
+		}
+
+		if ("dpiaware" == key)
+		{
+			return parseOnOff(value, Config::dpiAware);
 		}
 
 		if ("fpscounter" == key)
@@ -346,6 +361,8 @@ namespace Config
 		Compat::Log() << "Config: FastWriteOnlyLocks = " << (fastWriteOnlyLocks ? "on" : "off");
 		Compat::Log() << "Config: CpuAffinity = " << (0 == cpuAffinity ? std::string("app")
 			: 0xFFFFFFFF == cpuAffinity ? std::string("all") : "mask " + std::to_string(cpuAffinity));
+		Compat::Log() << "Config: Display = " << (Display::BORDERLESS == display ? "borderless" : "switch");
+		Compat::Log() << "Config: DpiAware = " << (dpiAware ? "on" : "off");
 		Compat::Log() << "Config: HeapZero = " << (heapZero ? "on" : "off");
 		Compat::Log() << "Config: CpuSpeed = " << overrideStr(cpuSpeed, "MHz");
 		Compat::Log() << "Config: VideoMemory = " << overrideStr(videoMemory, "MB");

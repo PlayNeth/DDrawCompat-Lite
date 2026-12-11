@@ -16,6 +16,7 @@ namespace Config
 	enum class Logging { OFF, ON, VERBOSE };
 	enum class VSync { APP, OFF, ON };
 	enum class FpsLimiter { OFF, FLIPSTART, FLIPEND };
+	enum class Display { SWITCH, BORDERLESS };
 
 	extern Logging logging;
 	extern float alternatePixelCenter;   // 0 = off; "on" = -0.5; custom(N) = N / 100
@@ -28,6 +29,8 @@ namespace Config
 	extern bool dialogColors;
 	extern bool fastWriteOnlyLocks;
 	extern unsigned cpuAffinity;         // the game's threads' CPU core bit mask, 0 = app (unchanged)
+	extern Display display;              // fullscreen: real mode switches, or the desktop's mode with the picture scaled
+	extern bool dpiAware;                // the process handles the display's scaling itself
 	extern bool heapZero;                // the game's HeapAlloc memory comes zeroed
 	extern unsigned cpuSpeed;            // reported CPU speed in MHz, 0 = app (unchanged)
 	extern unsigned videoMemory;         // reported video memory in MB, 0 = app (unchanged)

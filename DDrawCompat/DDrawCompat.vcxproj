@@ -268,6 +268,7 @@
     <ClInclude Include="Win32\MemoryManagement.h" />
     <ClInclude Include="Win32\MsgHooks.h" />
     <ClInclude Include="Win32\Registry.h" />
+    <ClInclude Include="Win32\ScreenMapping.h" />
     <ClInclude Include="Win32\Thread.h" />
     <ClInclude Include="Win32\WaitFunctions.h" />
   </ItemGroup>
@@ -348,6 +349,7 @@
     <ClCompile Include="Win32\MemoryManagement.cpp" />
     <ClCompile Include="Win32\MsgHooks.cpp" />
     <ClCompile Include="Win32\Registry.cpp" />
+    <ClCompile Include="Win32\ScreenMapping.cpp" />
     <ClCompile Include="Win32\Thread.cpp" />
     <ClCompile Include="Win32\WaitFunctions.cpp" />
   </ItemGroup>

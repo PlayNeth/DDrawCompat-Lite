@@ -306,6 +306,10 @@ namespace D3dDdi
 				}
 			}
 
+			if (Win32::DisplayMode::isBorderless())
+			{
+				return Win32::DisplayMode::getVirtualMonitorRect();  // (the game's primary and GDI screen copy)
+			}
 			return g_lastOpenAdapterInfo.monitorRect;
 		}
 

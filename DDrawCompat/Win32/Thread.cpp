@@ -90,7 +90,7 @@ namespace
 
 	// Whether a call from `caller` is the game's: not a helper's, nor Windows' own (a system DLL
 	// asking for itself, such as the thread pool sizing itself).
-	bool isGameCaller(const void* caller)
+	bool isGameCallerUncached(const void* caller)
 	{
 		HMODULE module = Compat::getModuleHandleFromAddress(const_cast<void*>(caller));
 		if (!module)
@@ -164,7 +164,7 @@ namespace
 	{
 		void* caller = _ReturnAddress();
 		const BOOL result = CALL_ORIG_FUNC(GetProcessAffinityMask)(hProcess, lpProcessAffinityMask, lpSystemAffinityMask);
-		if (result && lpProcessAffinityMask && GetProcessId(hProcess) == GetCurrentProcessId() && isGameCaller(caller))
+		if (result && lpProcessAffinityMask && GetProcessId(hProcess) == GetCurrentProcessId() && Win32::Thread::isGameCaller(caller))
 		{
 			*lpProcessAffinityMask = g_gameMask;
 		}
@@ -174,7 +174,7 @@ namespace
 	BOOL WINAPI setProcessAffinityMask(HANDLE hProcess, DWORD_PTR dwProcessAffinityMask)
 	{
 		void* caller = _ReturnAddress();
-		if (GetProcessId(hProcess) != GetCurrentProcessId() || !isGameCaller(caller))
+		if (GetProcessId(hProcess) != GetCurrentProcessId() || !Win32::Thread::isGameCaller(caller))
 		{
 			return CALL_ORIG_FUNC(SetProcessAffinityMask)(hProcess, dwProcessAffinityMask);
 		}
@@ -241,6 +241,43 @@ namespace Win32
 			pinThread(GetCurrentThread());
 			pinOtherThreads();
 			return true;
+		}
+
+		bool isGameCaller(const void* caller)
+		{
+			// Asked on every hooked call that translates for the game (cursor, messages): the answer is
+			// kept per module, by its address range, so that a repeat costs no kernel call.
+			struct Entry { ULONG_PTR begin; ULONG_PTR end; bool isGame; };
+			static Entry cache[8] = {};
+			static unsigned next = 0;
+			static SRWLOCK lock = SRWLOCK_INIT;  // (user mode only when uncontended)
+			const ULONG_PTR address = reinterpret_cast<ULONG_PTR>(caller);
+			AcquireSRWLockShared(&lock);
+			for (const auto& e : cache)
+			{
+				if (address - e.begin < e.end - e.begin)
+				{
+					const bool isGame = e.isGame;
+					ReleaseSRWLockShared(&lock);
+					return isGame;
+				}
+			}
+			ReleaseSRWLockShared(&lock);
+
+			const bool isGame = isGameCallerUncached(caller);
+			HMODULE module = Compat::getModuleHandleFromAddress(const_cast<void*>(caller));
+			if (module)
+			{
+				auto dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(module);
+				auto nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(reinterpret_cast<const BYTE*>(module) + dos->e_lfanew);
+				AcquireSRWLockExclusive(&lock);
+				Entry& e = cache[next++ % 8];
+				e.begin = reinterpret_cast<ULONG_PTR>(module);
+				e.end = e.begin + nt->OptionalHeader.SizeOfImage;
+				e.isGame = isGame;
+				ReleaseSRWLockExclusive(&lock);
+			}
+			return isGame;
 		}
 
 		void pinNewThread()

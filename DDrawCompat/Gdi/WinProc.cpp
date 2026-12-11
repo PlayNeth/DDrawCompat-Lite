@@ -1,3 +1,4 @@
+#include <intrin.h>
 #include <map>
 #include <set>
 
@@ -16,6 +17,7 @@
 #include <Gdi/TitleBar.h>
 #include <Gdi/Window.h>
 #include <Gdi/WinProc.h>
+#include <Win32/ScreenMapping.h>
 
 namespace
 {
@@ -384,6 +386,7 @@ namespace
 	BOOL WINAPI setWindowPos(HWND hWnd, HWND hWndInsertAfter, int X, int Y, int cx, int cy, UINT uFlags)
 	{
 		LOG_FUNC("SetWindowPos", hWnd, hWndInsertAfter, X, Y, cx, cy, Compat::hex(uFlags));
+		Win32::ScreenMapping::mapWindowPos(hWnd, X, Y, cx, cy, uFlags, _ReturnAddress());
 		if (uFlags & SWP_NOSENDCHANGING)
 		{
 			WINDOWPOS wp = {};

@@ -55,10 +55,37 @@ namespace
 		}
 
 		auto backBuffer(getBackBuffer());
-		if (backBuffer)
+		if (!backBuffer)
+		{
+			return;
+		}
+
+		if (!Win32::DisplayMode::isBorderless())
 		{
 			backBuffer->Blt(backBuffer, nullptr, &src, nullptr, DDBLT_WAIT, nullptr);
+			return;
 		}
+
+		// Display = borderless: the game's mode scaled into the desktop's, its aspect ratio kept, black
+		// bars around it (each back buffer in turn, so every time).
+		const RECT screen = Win32::DisplayMode::getVirtualMonitorRect();
+		RECT image = Win32::DisplayMode::getImageRect();
+		OffsetRect(&image, -screen.left, -screen.top);
+		const LONG width = static_cast<LONG>(g_surfaceDesc.dwWidth);
+		const LONG height = static_cast<LONG>(g_surfaceDesc.dwHeight);
+		const RECT bars[] = {
+			{ 0, 0, width, image.top }, { 0, image.bottom, width, height },
+			{ 0, image.top, image.left, image.bottom }, { image.right, image.top, width, image.bottom } };
+		DDBLTFX fx = {};
+		fx.dwSize = sizeof(fx);
+		for (RECT bar : bars)
+		{
+			if (bar.left < bar.right && bar.top < bar.bottom)
+			{
+				backBuffer->Blt(backBuffer, &bar, nullptr, nullptr, DDBLT_COLORFILL | DDBLT_WAIT, &fx);
+			}
+		}
+		backBuffer->Blt(backBuffer, &image, &src, nullptr, DDBLT_WAIT, nullptr);
 	}
 
 	CompatPtr<IDirectDrawSurface7> getBackBuffer()

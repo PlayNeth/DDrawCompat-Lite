@@ -10,5 +10,9 @@ namespace Win32
 		bool applyCpuAffinity();
 		void pinNewThread();
 		void installHooks();
+
+		// Whether a call from `caller` is the game's: its exe's, a DLL's in its folder, or code outside any
+		// module; not Windows' own, nor the sound's, the graphics', the driver's or DDrawCompat's.
+		bool isGameCaller(const void* caller);
 	}
 }

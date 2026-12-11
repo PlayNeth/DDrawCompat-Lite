@@ -13,6 +13,7 @@
 #include <DDraw/ScopedThreadLock.h>
 #include <DDraw/Surfaces/PrimarySurface.h>
 #include <DDraw/Visitors/DirectDrawVtblVisitor.h>
+#include <Win32/DisplayMode.h>
 
 namespace
 {
@@ -22,6 +23,7 @@ namespace
 	}
 
 	std::map<std::string, unsigned> g_surfaceCounts;
+	HWND g_exclusiveWindow = nullptr;
 
 	template <typename TSurfaceDesc>
 	void logSurfaceCreation(const TSurfaceDesc& desc, HRESULT result)
@@ -98,6 +100,10 @@ namespace
 	HRESULT STDMETHODCALLTYPE SetCooperativeLevel(TDirectDraw* This, HWND hWnd, DWORD dwFlags)
 	{
 		HRESULT result = getOrigVtable(This).SetCooperativeLevel(This, hWnd, dwFlags);
+		if (SUCCEEDED(result))
+		{
+			g_exclusiveWindow = (dwFlags & DDSCL_EXCLUSIVE) ? hWnd : nullptr;
+		}
 		LOG_VERBOSE << "SetCooperativeLevel: " << ((dwFlags & DDSCL_FULLSCREEN) ? "fullscreen" : "windowed")
 			<< ((dwFlags & DDSCL_EXCLUSIVE) ? ", exclusive" : "")
 			<< ((dwFlags & DDSCL_MULTITHREADED) ? ", multithreaded" : "")
@@ -182,6 +188,24 @@ namespace
 		return result;
 	}
 
+	// Display = borderless: the game's own mode, not the desktop's that the display kept.
+	template <typename TDirectDraw, typename TSurfaceDesc>
+	HRESULT STDMETHODCALLTYPE GetDisplayMode(TDirectDraw* This, TSurfaceDesc* lpDDSurfaceDesc)
+	{
+		HRESULT result = getOrigVtable(This).GetDisplayMode(This, lpDDSurfaceDesc);
+		if (SUCCEEDED(result) && lpDDSurfaceDesc && Win32::DisplayMode::isBorderless())
+		{
+			const SIZE size = Win32::DisplayMode::getVirtualSize();
+			lpDDSurfaceDesc->dwWidth = size.cx;
+			lpDDSurfaceDesc->dwHeight = size.cy;
+			if ((lpDDSurfaceDesc->dwFlags & DDSD_PITCH) && (lpDDSurfaceDesc->dwFlags & DDSD_PIXELFORMAT))
+			{
+				lpDDSurfaceDesc->lPitch = size.cx * lpDDSurfaceDesc->ddpfPixelFormat.dwRGBBitCount / 8;
+			}
+		}
+		return result;
+	}
+
 	template <typename TDirectDraw>
 	HRESULT STDMETHODCALLTYPE Initialize(TDirectDraw* This, GUID* lpGUID)
 	{
@@ -230,6 +254,7 @@ static constexpr void setCompatVtable(Vtable& vtable)
 	vtable.CreateSurface = &CreateSurface;
 	vtable.FlipToGDISurface = &FlipToGDISurface;
 	vtable.GetCaps = &GetCaps;
+	vtable.GetDisplayMode = &GetDisplayMode;
 	vtable.GetGDISurface = &GetGDISurface;
 	vtable.Initialize = &Initialize;
 	vtable.SetCooperativeLevel = &SetCooperativeLevel;
@@ -294,6 +319,11 @@ namespace DDraw
 			}
 
 			return pf;
+		}
+
+		HWND getExclusiveWindow()
+		{
+			return g_exclusiveWindow;
 		}
 
 		void logSurfaceSummary()

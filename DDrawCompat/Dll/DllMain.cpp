@@ -26,6 +26,7 @@
 #include <Win32/MemoryManagement.h>
 #include <Win32/MsgHooks.h>
 #include <Win32/Registry.h>
+#include <Win32/ScreenMapping.h>
 #include <Win32/Thread.h>
 #include <Win32/WaitFunctions.h>
 
@@ -61,6 +62,11 @@ namespace
 		{
 			Compat::Log() << "Installing display mode hooks";
 			Win32::DisplayMode::installHooks();
+			if (Config::Display::BORDERLESS == Config::display)
+			{
+				Compat::Log() << "Installing borderless display hooks";
+				Win32::ScreenMapping::installHooks();
+			}
 			Compat::Log() << "Installing registry hooks";
 			Win32::Registry::installHooks();
 			Compat::Log() << "Installing Direct3D driver hooks";
@@ -126,19 +132,39 @@ namespace
 		Compat::Log() << "Environment variable " << var << " = \"" << value << '"';
 	}
 
+	// DpiAware: the process handles the display's scaling, so on a display scaled to 125% or more the
+	// game is told the real screen and its picture shown 1:1, where Windows would stretch it and blur
+	// it. Per monitor where Windows has it (8.1 and later), system-wide before that.
 	void setDpiAwareness()
 	{
-		HMODULE shcore = LoadLibrary("shcore");
-		if (shcore)
+		if (!Config::dpiAware)
 		{
-			auto setProcessDpiAwareness = reinterpret_cast<decltype(&SetProcessDpiAwareness)>(
-				Compat::getProcAddress(shcore, "SetProcessDpiAwareness"));
-			if (setProcessDpiAwareness && SUCCEEDED(setProcessDpiAwareness(PROCESS_PER_MONITOR_DPI_AWARE)))
+			LOG_VERBOSE << "DpiAware: off, Windows scales the game";
+			return;
+		}
+
+		HMODULE shcore = LoadLibrary("shcore");
+		auto setProcessDpiAwareness = shcore ? reinterpret_cast<decltype(&SetProcessDpiAwareness)>(
+			Compat::getProcAddress(shcore, "SetProcessDpiAwareness")) : nullptr;
+		if (setProcessDpiAwareness)
+		{
+			const HRESULT result = setProcessDpiAwareness(PROCESS_PER_MONITOR_DPI_AWARE);
+			if (E_ACCESSDENIED == result)
 			{
+				// Set already: by the game's manifest, or by "Override high DPI scaling" in its
+				// compatibility settings, which win.
+				Compat::Log() << "DpiAware: the DPI awareness was set already (by the game's manifest or its "
+					"compatibility settings), left as it is";
+				return;
+			}
+			if (SUCCEEDED(result))
+			{
+				LOG_VERBOSE << "DpiAware: per monitor";
 				return;
 			}
 		}
 		SetProcessDPIAware();
+		LOG_VERBOSE << "DpiAware: system";
 	}
 
 	template <typename Param>

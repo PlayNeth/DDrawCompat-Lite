@@ -10,6 +10,7 @@
 #include <DDraw/Surfaces/PrimarySurfaceImpl.h>
 #include <Gdi/Palette.h>
 #include <Gdi/VirtualScreen.h>
+#include <Win32/DisplayMode.h>
 
 namespace
 {
@@ -57,6 +58,13 @@ namespace DDraw
 		desc.dwFlags |= DDSD_WIDTH | DDSD_HEIGHT | DDSD_PIXELFORMAT;
 		desc.dwWidth = dm.dwWidth;
 		desc.dwHeight = dm.dwHeight;
+		if (Win32::DisplayMode::isBorderless())
+		{
+			// The game's mode, scaled to the real one (the desktop's) as it's presented.
+			const SIZE size = Win32::DisplayMode::getVirtualSize();
+			desc.dwWidth = size.cx;
+			desc.dwHeight = size.cy;
+		}
 		desc.ddsCaps.dwCaps &= ~(DDSCAPS_PRIMARYSURFACE | DDSCAPS_SYSTEMMEMORY |
 			DDSCAPS_VIDEOMEMORY | DDSCAPS_LOCALVIDMEM | DDSCAPS_NONLOCALVIDMEM);
 		desc.ddsCaps.dwCaps |= DDSCAPS_OFFSCREENPLAIN;
