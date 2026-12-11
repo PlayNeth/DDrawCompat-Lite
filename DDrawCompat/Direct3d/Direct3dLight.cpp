@@ -3,11 +3,8 @@
 #include <Direct3d/Direct3dLight.h>
 #include <Direct3d/Visitors/Direct3dLightVtblVisitor.h>
 
-namespace
+static constexpr void setCompatVtable(IDirect3DLightVtbl& /*vtable*/)
 {
-	constexpr void setCompatVtable(IDirect3DLightVtbl& /*vtable*/)
-	{
-	}
 }
 
 namespace Direct3d

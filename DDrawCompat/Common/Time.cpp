@@ -1,5 +1,3 @@
-#pragma once
-
 #include <Common/Time.h>
 
 namespace Time

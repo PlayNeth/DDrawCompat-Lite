@@ -7,11 +7,33 @@
 #include <Common/Hook.h>
 #include <Common/Log.h>
 
+template <typename MemberPtr>
+struct MemberPtrClass;
+
+template <typename Class, typename Member>
+struct MemberPtrClass<Member Class::*>
+{
+	using Type = Class;
+};
+
+// The original vtable callOrigFunc calls through: a COM interface's (getOrigVtable, in
+// CompatVtable.h, found by argument-dependent lookup). The driver's tables, whose functions
+// take a HANDLE, specialize it beside their hooks.
+template <typename Vtable, typename Interface>
+const Vtable& getOrigVtableOf(Interface This)
+{
+	return getOrigVtable(This);
+}
+
 template <auto memberPtr, typename Interface, typename... Params>
 auto __stdcall callOrigFunc(Interface This, Params... params)
 {
-	return (getOrigVtable(This).*memberPtr)(This, params...);
+	using Vtable = typename MemberPtrClass<decltype(memberPtr)>::Type;
+	return (getOrigVtableOf<Vtable>(This).*memberPtr)(This, params...);
 }
+
+template <typename Vtable>
+constexpr auto getCompatVtable();
 
 template <auto memberPtr, typename Vtable>
 constexpr auto getCompatFunc(Vtable*)

@@ -964,7 +964,7 @@ namespace D3dDdi
 	HRESULT Resource::splitLock(Arg& data, HRESULT(APIENTRY *lockFunc)(HANDLE, Arg*))
 	{
 		LOG_FUNC("Resource::splitLock", data, lockFunc);
-		std::remove_const<Arg>::type tmpData = data;
+		typename std::remove_const<Arg>::type tmpData = data;
 		HRESULT result = lockFunc(m_device, &data);
 		if (SUCCEEDED(result))
 		{

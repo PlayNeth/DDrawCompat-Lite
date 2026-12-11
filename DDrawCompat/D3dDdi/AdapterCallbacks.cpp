@@ -2,16 +2,14 @@
 #include <D3dDdi/AdapterCallbacks.h>
 #include <D3dDdi/Visitors/AdapterCallbacksVisitor.h>
 
-namespace
+template <>
+const D3DDDI_ADAPTERCALLBACKS& getOrigVtableOf<D3DDDI_ADAPTERCALLBACKS, HANDLE>(HANDLE /*adapter*/)
 {
-	const D3DDDI_ADAPTERCALLBACKS& getOrigVtable(HANDLE /*adapter*/)
-	{
-		return CompatVtable<D3DDDI_ADAPTERCALLBACKS>::s_origVtable;
-	}
+	return CompatVtable<D3DDDI_ADAPTERCALLBACKS>::s_origVtable;
+}
 
-	constexpr void setCompatVtable(D3DDDI_ADAPTERCALLBACKS& /*vtable*/)
-	{
-	}
+static constexpr void setCompatVtable(D3DDDI_ADAPTERCALLBACKS& /*vtable*/)
+{
 }
 
 namespace D3dDdi

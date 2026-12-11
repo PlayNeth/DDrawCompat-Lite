@@ -243,9 +243,9 @@ namespace DDraw
 		return DDraw::RealPrimarySurface::waitForFlip(m_data, wait);
 	}
 
-	template SurfaceImpl<IDirectDrawSurface>;
-	template SurfaceImpl<IDirectDrawSurface2>;
-	template SurfaceImpl<IDirectDrawSurface3>;
-	template SurfaceImpl<IDirectDrawSurface4>;
-	template SurfaceImpl<IDirectDrawSurface7>;
+	template class SurfaceImpl<IDirectDrawSurface>;
+	template class SurfaceImpl<IDirectDrawSurface2>;
+	template class SurfaceImpl<IDirectDrawSurface3>;
+	template class SurfaceImpl<IDirectDrawSurface4>;
+	template class SurfaceImpl<IDirectDrawSurface7>;
 }

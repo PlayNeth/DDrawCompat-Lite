@@ -48,7 +48,7 @@ Delete DDrawCompat's ddraw.dll file from the game's directory. You can also dele
 There are currently no configuration options available, but this is expected to change in an upcoming release.
 
 ### Development
-DDrawCompat is developed in C++ using Microsoft Visual Studio Community 2019.
+DDrawCompat-Lite is built with LLVM's Clang in Visual Studio (the "C++ Clang tools for Windows" component, platform toolset `ClangCL`), against the Windows SDK and WDK headers.
 
 Additional dependencies:
 - Windows 10 SDK & DDK (see WindowsTargetPlatformVersion in [DDrawCompat.vcxproj](DDrawCompat/DDrawCompat.vcxproj) for the exact version)

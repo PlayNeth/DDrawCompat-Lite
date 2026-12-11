@@ -50,28 +50,28 @@ namespace
 		}
 		return (surface->getImpl<TSurface>()->*compatMethod)(This, params...);
 	}
+}
 
-	template <typename Vtable>
-	constexpr void setCompatVtable(Vtable& vtable)
-	{
-		typedef GetSurfaceType<Vtable>::Type TSurface;
-		SET_COMPAT_METHOD(Blt);
-		SET_COMPAT_METHOD(BltFast);
-		SET_COMPAT_METHOD(Flip);
-		SET_COMPAT_METHOD(GetBltStatus);
-		SET_COMPAT_METHOD(GetCaps);
-		SET_COMPAT_METHOD(GetDC);
-		SET_COMPAT_METHOD(GetFlipStatus);
-		SET_COMPAT_METHOD(GetSurfaceDesc);
-		SET_COMPAT_METHOD(IsLost);
-		SET_COMPAT_METHOD(Lock);
-		SET_COMPAT_METHOD(QueryInterface);
-		SET_COMPAT_METHOD(ReleaseDC);
-		SET_COMPAT_METHOD(Restore);
-		SET_COMPAT_METHOD(SetClipper);
-		SET_COMPAT_METHOD(SetPalette);
-		SET_COMPAT_METHOD(Unlock);
-	}
+template <typename Vtable>
+static constexpr void setCompatVtable(Vtable& vtable)
+{
+	typedef typename GetSurfaceType<Vtable>::Type TSurface;
+	SET_COMPAT_METHOD(Blt);
+	SET_COMPAT_METHOD(BltFast);
+	SET_COMPAT_METHOD(Flip);
+	SET_COMPAT_METHOD(GetBltStatus);
+	SET_COMPAT_METHOD(GetCaps);
+	SET_COMPAT_METHOD(GetDC);
+	SET_COMPAT_METHOD(GetFlipStatus);
+	SET_COMPAT_METHOD(GetSurfaceDesc);
+	SET_COMPAT_METHOD(IsLost);
+	SET_COMPAT_METHOD(Lock);
+	SET_COMPAT_METHOD(QueryInterface);
+	SET_COMPAT_METHOD(ReleaseDC);
+	SET_COMPAT_METHOD(Restore);
+	SET_COMPAT_METHOD(SetClipper);
+	SET_COMPAT_METHOD(SetPalette);
+	SET_COMPAT_METHOD(Unlock);
 }
 
 namespace DDraw
@@ -88,7 +88,7 @@ namespace DDraw
 		template <typename Vtable>
 		void hookVtable(const Vtable& vtable)
 		{
-			CompatVtable<Vtable>::hookVtable<ScopedThreadLock>(vtable);
+			CompatVtable<Vtable>::template hookVtable<ScopedThreadLock>(vtable);
 		}
 
 		template void hookVtable(const IDirectDrawSurfaceVtbl&);

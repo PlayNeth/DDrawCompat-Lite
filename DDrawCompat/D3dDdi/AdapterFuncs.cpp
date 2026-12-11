@@ -16,20 +16,21 @@ namespace
 	{
 		return (D3dDdi::Adapter::get(adapter).*adapterMethod)(params...);
 	}
+}
 
-	const D3DDDI_ADAPTERFUNCS& getOrigVtable(HANDLE adapter)
-	{
-		return D3dDdi::Adapter::get(adapter).getOrigVtable();
-	}
+template <>
+const D3DDDI_ADAPTERFUNCS& getOrigVtableOf<D3DDDI_ADAPTERFUNCS, HANDLE>(HANDLE adapter)
+{
+	return D3dDdi::Adapter::get(adapter).getOrigVtable();
+}
 
-	constexpr void setCompatVtable(D3DDDI_ADAPTERFUNCS& vtable)
-	{
+static constexpr void setCompatVtable(D3DDDI_ADAPTERFUNCS& vtable)
+{
 #define SET_ADAPTER_FUNC(func) vtable.func = &adapterFunc<&D3dDdi::Adapter::func>
 
-		SET_ADAPTER_FUNC(pfnCloseAdapter);
-		SET_ADAPTER_FUNC(pfnCreateDevice);
-		SET_ADAPTER_FUNC(pfnGetCaps);
-	}
+	SET_ADAPTER_FUNC(pfnCloseAdapter);
+	SET_ADAPTER_FUNC(pfnCreateDevice);
+	SET_ADAPTER_FUNC(pfnGetCaps);
 }
 
 namespace D3dDdi

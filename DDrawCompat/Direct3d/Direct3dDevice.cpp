@@ -36,18 +36,18 @@ namespace
 		}
 		return result;
 	}
+}
 
-	template <typename Vtable>
-	constexpr void setCompatVtable(Vtable& vtable)
+template <typename Vtable>
+static constexpr void setCompatVtable(Vtable& vtable)
+{
+	if constexpr (std::is_same_v<Vtable, IDirect3DDeviceVtbl>)
 	{
-		if constexpr (std::is_same_v<Vtable, IDirect3DDeviceVtbl>)
-		{
-			vtable.Execute = &execute;
-		}
-		else
-		{
-			vtable.SetRenderTarget = &setRenderTarget;
-		}
+		vtable.Execute = &execute;
+	}
+	else
+	{
+		vtable.SetRenderTarget = &setRenderTarget;
 	}
 }
 
@@ -58,7 +58,7 @@ namespace Direct3d
 		template <typename Vtable>
 		void hookVtable(const Vtable& vtable)
 		{
-			CompatVtable<Vtable>::hookVtable<DDraw::ScopedThreadLock>(vtable);
+			CompatVtable<Vtable>::template hookVtable<DDraw::ScopedThreadLock>(vtable);
 		}
 
 		template void hookVtable(const IDirect3DDeviceVtbl&);

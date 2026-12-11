@@ -269,9 +269,9 @@ namespace DDraw
 		return result;
 	}
 
-	template PrimarySurfaceImpl<IDirectDrawSurface>;
-	template PrimarySurfaceImpl<IDirectDrawSurface2>;
-	template PrimarySurfaceImpl<IDirectDrawSurface3>;
-	template PrimarySurfaceImpl<IDirectDrawSurface4>;
-	template PrimarySurfaceImpl<IDirectDrawSurface7>;
+	template class PrimarySurfaceImpl<IDirectDrawSurface>;
+	template class PrimarySurfaceImpl<IDirectDrawSurface2>;
+	template class PrimarySurfaceImpl<IDirectDrawSurface3>;
+	template class PrimarySurfaceImpl<IDirectDrawSurface4>;
+	template class PrimarySurfaceImpl<IDirectDrawSurface7>;
 }

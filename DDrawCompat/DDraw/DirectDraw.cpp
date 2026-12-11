@@ -222,28 +222,28 @@ namespace
 
 		return DD_OK;
 	}
+}
 
-	template <typename Vtable>
-	constexpr void setCompatVtable(Vtable& vtable)
+template <typename Vtable>
+static constexpr void setCompatVtable(Vtable& vtable)
+{
+	vtable.CreateSurface = &CreateSurface;
+	vtable.FlipToGDISurface = &FlipToGDISurface;
+	vtable.GetCaps = &GetCaps;
+	vtable.GetGDISurface = &GetGDISurface;
+	vtable.Initialize = &Initialize;
+	vtable.SetCooperativeLevel = &SetCooperativeLevel;
+	vtable.SetDisplayMode = &SetDisplayMode;
+	vtable.WaitForVerticalBlank = &WaitForVerticalBlank;
+
+	if constexpr (!std::is_same_v<Vtable, IDirectDrawVtbl>)
 	{
-		vtable.CreateSurface = &CreateSurface;
-		vtable.FlipToGDISurface = &FlipToGDISurface;
-		vtable.GetCaps = &GetCaps;
-		vtable.GetGDISurface = &GetGDISurface;
-		vtable.Initialize = &Initialize;
-		vtable.SetCooperativeLevel = &SetCooperativeLevel;
-		vtable.SetDisplayMode = &SetDisplayMode;
-		vtable.WaitForVerticalBlank = &WaitForVerticalBlank;
+		vtable.GetAvailableVidMem = &GetAvailableVidMem;
+	}
 
-		if constexpr (!std::is_same_v<Vtable, IDirectDrawVtbl>)
-		{
-			vtable.GetAvailableVidMem = &GetAvailableVidMem;
-		}
-
-		if constexpr (std::is_same_v<Vtable, IDirectDraw4Vtbl> || std::is_same_v<Vtable, IDirectDraw7Vtbl>)
-		{
-			vtable.RestoreAllSurfaces = &RestoreAllSurfaces;
-		}
+	if constexpr (std::is_same_v<Vtable, IDirectDraw4Vtbl> || std::is_same_v<Vtable, IDirectDraw7Vtbl>)
+	{
+		vtable.RestoreAllSurfaces = &RestoreAllSurfaces;
 	}
 }
 
@@ -316,7 +316,7 @@ namespace DDraw
 		template <typename Vtable>
 		void hookVtable(const Vtable& vtable)
 		{
-			CompatVtable<Vtable>::hookVtable<ScopedThreadLock>(vtable);
+			CompatVtable<Vtable>::template hookVtable<ScopedThreadLock>(vtable);
 		}
 
 		template void hookVtable(const IDirectDrawVtbl&);

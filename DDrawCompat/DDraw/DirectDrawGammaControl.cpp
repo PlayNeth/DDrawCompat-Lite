@@ -33,12 +33,12 @@ namespace
 
 		return DDraw::RealPrimarySurface::setGammaRamp(lpRampData);
 	}
+}
 
-	constexpr void setCompatVtable(IDirectDrawGammaControlVtbl& vtable)
-	{
-		vtable.GetGammaRamp = &GetGammaRamp;
-		vtable.SetGammaRamp = &SetGammaRamp;
-	}
+static constexpr void setCompatVtable(IDirectDrawGammaControlVtbl& vtable)
+{
+	vtable.GetGammaRamp = &GetGammaRamp;
+	vtable.SetGammaRamp = &SetGammaRamp;
 }
 
 namespace DDraw

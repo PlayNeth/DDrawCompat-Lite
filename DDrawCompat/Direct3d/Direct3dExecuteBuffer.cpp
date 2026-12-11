@@ -3,11 +3,8 @@
 #include <Direct3d/Direct3dExecuteBuffer.h>
 #include <Direct3d/Visitors/Direct3dExecuteBufferVtblVisitor.h>
 
-namespace
+static constexpr void setCompatVtable(IDirect3DExecuteBufferVtbl& /*vtable*/)
 {
-	constexpr void setCompatVtable(IDirect3DExecuteBufferVtbl& /*vtable*/)
-	{
-	}
 }
 
 namespace Direct3d

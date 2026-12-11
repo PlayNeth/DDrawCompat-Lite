@@ -2,16 +2,14 @@
 #include <D3dDdi/DeviceCallbacks.h>
 #include <D3dDdi/Visitors/DeviceCallbacksVisitor.h>
 
-namespace
+template <>
+const D3DDDI_DEVICECALLBACKS& getOrigVtableOf<D3DDDI_DEVICECALLBACKS, HANDLE>(HANDLE /*device*/)
 {
-	const D3DDDI_DEVICECALLBACKS& getOrigVtable(HANDLE /*device*/)
-	{
-		return CompatVtable<D3DDDI_DEVICECALLBACKS>::s_origVtable;
-	}
+	return CompatVtable<D3DDDI_DEVICECALLBACKS>::s_origVtable;
+}
 
-	constexpr void setCompatVtable(D3DDDI_DEVICECALLBACKS& /*vtable*/)
-	{
-	}
+static constexpr void setCompatVtable(D3DDDI_DEVICECALLBACKS& /*vtable*/)
+{
 }
 
 namespace D3dDdi

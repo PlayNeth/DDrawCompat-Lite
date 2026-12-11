@@ -121,13 +121,13 @@ namespace
 		}
 		return result;
 	}
+}
 
-	constexpr void setCompatVtable(IDirectDrawClipperVtbl& vtable)
-	{
-		vtable.GetHWnd = &GetHWnd;
-		vtable.SetClipList = &SetClipList;
-		vtable.SetHWnd = &SetHWnd;
-	}
+static constexpr void setCompatVtable(IDirectDrawClipperVtbl& vtable)
+{
+	vtable.GetHWnd = &GetHWnd;
+	vtable.SetClipList = &SetClipList;
+	vtable.SetHWnd = &SetHWnd;
 }
 
 namespace DDraw

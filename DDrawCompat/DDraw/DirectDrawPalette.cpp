@@ -27,11 +27,11 @@ namespace
 		}
 		return result;
 	}
+}
 
-	constexpr void setCompatVtable(IDirectDrawPaletteVtbl& vtable)
-	{
-		vtable.SetEntries = &SetEntries;
-	}
+static constexpr void setCompatVtable(IDirectDrawPaletteVtbl& vtable)
+{
+	vtable.SetEntries = &SetEntries;
 }
 
 namespace DDraw
