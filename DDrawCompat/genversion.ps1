@@ -30,5 +30,5 @@ If ( $FileContent -eq $PrevFileContent ) {
 }
 Else {
     Write-Host "Version: $VersionString (differs from previous build)"
-    $FileContent | Out-File -FilePath $VersionFile
+    $FileContent | Out-File -FilePath $VersionFile -Encoding ascii
 }
