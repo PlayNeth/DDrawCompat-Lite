@@ -278,6 +278,9 @@ namespace D3dDdi
 				}
 				return result;
 			}
+
+		default:
+			break;
 		}
 		return setStateArray(data, m_textureStageState[data->Stage], m_device.getOrigVtable().pfnSetTextureStageState);
 	}
