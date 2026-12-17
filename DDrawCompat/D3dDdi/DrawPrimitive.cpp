@@ -103,6 +103,7 @@ namespace D3dDdi
 		, m_vertexBuffer(device, VERTEX_BUFFER_SIZE)
 		, m_indexBuffer(device, m_vertexBuffer ? INDEX_BUFFER_SIZE : 0)
 		, m_streamSource{}
+		, m_vidMemStreamSource{}
 		, m_batched{}
 		, m_isHwVertexProcessingUsed(false)
 	{
@@ -785,6 +786,15 @@ namespace D3dDdi
 		m_sysMemVertexBuffers.erase(resource);
 	}
 
+	void DrawPrimitive::removeVertexBuffer(HANDLE resource)
+	{
+		m_sysMemVertexBuffers.erase(resource);
+		if (m_vidMemStreamSource.hVertexBuffer == resource)
+		{
+			m_vidMemStreamSource = {};
+		}
+	}
+
 	HRESULT DrawPrimitive::setStreamSource(const D3DDDIARG_SETSTREAMSOURCE& data)
 	{
 		auto it = m_sysMemVertexBuffers.find(data.hVertexBuffer);
@@ -798,6 +808,7 @@ namespace D3dDdi
 		if (SUCCEEDED(result))
 		{
 			m_streamSource = { nullptr, data.Stride };
+			m_vidMemStreamSource = (0 == data.Stream) ? data : D3DDDIARG_SETSTREAMSOURCE{};
 		}
 		return result;
 	}
@@ -829,6 +840,7 @@ namespace D3dDdi
 		if (SUCCEEDED(result))
 		{
 			m_streamSource = { vertices, stride };
+			m_vidMemStreamSource = {};
 		}
 		return result;
 	}
@@ -844,6 +856,21 @@ namespace D3dDdi
 				m_isHwVertexProcessingUsed = false;
 				return;
 			}
+		}
+	}
+
+	void DrawPrimitive::restoreStreamSource()
+	{
+		if (m_vidMemStreamSource.hVertexBuffer)
+		{
+			m_origVtable.pfnSetStreamSource(m_device, &m_vidMemStreamSource);
+		}
+		else if (m_vertexBuffer && m_streamSource.stride)
+		{
+			D3DDDIARG_SETSTREAMSOURCE ss = {};
+			ss.hVertexBuffer = m_vertexBuffer;
+			ss.Stride = m_streamSource.stride;
+			m_origVtable.pfnSetStreamSource(m_device, &ss);
 		}
 	}
 }

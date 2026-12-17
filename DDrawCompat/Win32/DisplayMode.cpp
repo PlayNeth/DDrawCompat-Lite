@@ -444,17 +444,25 @@ namespace Win32
 
 		RECT getImageRect()
 		{
-			// The pretended mode scaled to the real monitor, its aspect ratio kept, centered.
+			// The pretended mode scaled to the real monitor according to Config::stretch, centered.
 			const RECT& r = g_realMonitorRect;
 			const LONG realWidth = r.right - r.left;
 			const LONG realHeight = r.bottom - r.top;
-			if (!g_isBorderless || 0 == g_virtualSize.cx || 0 == g_virtualSize.cy)
+			if (!g_isBorderless || 0 == g_virtualSize.cx || 0 == g_virtualSize.cy ||
+				Config::Stretch::FILL == Config::stretch)
 			{
 				return r;
 			}
 			LONG width = realWidth;
 			LONG height = realHeight;
-			if (static_cast<LONGLONG>(realWidth) * g_virtualSize.cy > static_cast<LONGLONG>(realHeight) * g_virtualSize.cx)
+			if (Config::Stretch::INTEGER == Config::stretch &&
+				realWidth >= g_virtualSize.cx && realHeight >= g_virtualSize.cy)
+			{
+				const LONGLONG scale = (std::min)(realWidth / g_virtualSize.cx, realHeight / g_virtualSize.cy);
+				width = static_cast<LONG>(g_virtualSize.cx * scale);
+				height = static_cast<LONG>(g_virtualSize.cy * scale);
+			}
+			else if (static_cast<LONGLONG>(realWidth) * g_virtualSize.cy > static_cast<LONGLONG>(realHeight) * g_virtualSize.cx)
 			{
 				width = static_cast<LONG>(static_cast<LONGLONG>(realHeight) * g_virtualSize.cx / g_virtualSize.cy);
 			}

@@ -43,6 +43,9 @@ namespace D3dDdi
 		// Palettized (P8) texture emulation: the driver gets an X8R8G8B8 texture, while the
 		// application sees and writes 8-bit indices kept in system memory.
 		bool isPalettizedTexture() const { return nullptr != m_palettized; }
+		bool hasPalettizedColorKey() const { return m_palettized && m_palettized->colorKeyIndex >= 0; }
+		D3DDDIFORMAT getOrigFormat() const { return m_origData.Format; }
+		bool hasAlpha() const { return 0 != getFormatInfo(m_origData.Format).alphaBitCount; }
 		UINT getPaletteHandle() const;
 		void setPaletteHandle(UINT paletteHandle);
 		void onPaletteUpdated();

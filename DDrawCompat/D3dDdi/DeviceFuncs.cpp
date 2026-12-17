@@ -67,11 +67,13 @@ static constexpr void setCompatVtable(D3DDDI_DEVICEFUNCS& vtable)
 	SET_DEVICE_STATE_FUNC(pfnDeletePixelShader);
 	SET_DEVICE_STATE_FUNC(pfnDeleteVertexShaderDecl);
 	SET_DEVICE_STATE_FUNC(pfnDeleteVertexShaderFunc);
+	SET_DEVICE_STATE_FUNC(pfnSetDepthStencil);
 	SET_DEVICE_STATE_FUNC(pfnSetPixelShader);
 	SET_DEVICE_STATE_FUNC(pfnSetPixelShaderConst);
 	SET_DEVICE_STATE_FUNC(pfnSetPixelShaderConstB);
 	SET_DEVICE_STATE_FUNC(pfnSetPixelShaderConstI);
 	SET_DEVICE_STATE_FUNC(pfnSetRenderState);
+	SET_DEVICE_STATE_FUNC(pfnSetScissorRect);
 	SET_DEVICE_STATE_FUNC(pfnSetTexture);
 	SET_DEVICE_STATE_FUNC(pfnSetTextureStageState);
 	SET_DEVICE_STATE_FUNC(pfnSetVertexShaderConst);
@@ -79,6 +81,7 @@ static constexpr void setCompatVtable(D3DDDI_DEVICEFUNCS& vtable)
 	SET_DEVICE_STATE_FUNC(pfnSetVertexShaderConstI);
 	SET_DEVICE_STATE_FUNC(pfnSetVertexShaderDecl);
 	SET_DEVICE_STATE_FUNC(pfnSetVertexShaderFunc);
+	SET_DEVICE_STATE_FUNC(pfnSetViewport);
 	SET_DEVICE_STATE_FUNC(pfnSetZRange);
 	SET_DEVICE_STATE_FUNC(pfnUpdateWInfo);
 
@@ -88,9 +91,6 @@ static constexpr void setCompatVtable(D3DDDI_DEVICEFUNCS& vtable)
 	SET_FLUSH_PRIMITIVES_FUNC(pfnDiscard);
 	SET_FLUSH_PRIMITIVES_FUNC(pfnGenerateMipSubLevels);
 	SET_FLUSH_PRIMITIVES_FUNC(pfnSetClipPlane);
-	SET_FLUSH_PRIMITIVES_FUNC(pfnSetDepthStencil);
-	SET_FLUSH_PRIMITIVES_FUNC(pfnSetScissorRect);
-	SET_FLUSH_PRIMITIVES_FUNC(pfnSetViewport);
 	SET_FLUSH_PRIMITIVES_FUNC(pfnStateSet);
 }
 

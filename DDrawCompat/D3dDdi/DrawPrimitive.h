@@ -19,6 +19,7 @@ namespace D3dDdi
 
 		void addSysMemVertexBuffer(HANDLE resource, BYTE* vertices);
 		void removeSysMemVertexBuffer(HANDLE resource);
+		void removeVertexBuffer(HANDLE resource);
 
 		HRESULT flushPrimitives(const UINT* flagBuffer = nullptr);
 
@@ -27,6 +28,7 @@ namespace D3dDdi
 		HRESULT setStreamSource(const D3DDDIARG_SETSTREAMSOURCE& data);
 		HRESULT setStreamSourceUm(const D3DDDIARG_SETSTREAMSOURCEUM& data, const void* umBuffer);
 		void setVertexShaderDecl(const std::vector<D3DDDIVERTEXELEMENT>& decl);
+		void restoreStreamSource();
 
 	private:
 		struct BatchedPrimitives
@@ -84,6 +86,7 @@ namespace D3dDdi
 		DynamicVertexBuffer m_vertexBuffer;
 		DynamicIndexBuffer m_indexBuffer;
 		StreamSource m_streamSource;
+		D3DDDIARG_SETSTREAMSOURCE m_vidMemStreamSource;
 		std::map<HANDLE, BYTE*> m_sysMemVertexBuffers;
 		BatchedPrimitives m_batched;
 		bool m_isHwVertexProcessingUsed;

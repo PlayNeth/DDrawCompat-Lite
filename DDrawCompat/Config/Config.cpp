@@ -24,6 +24,9 @@ namespace Config
 	bool heapZero = true;
 	unsigned screenshotKey = 0;
 	Display display = Display::SWITCH;
+	DisplayFilter displayFilter = DisplayFilter::SHARP;
+	Stretch stretch = Stretch::ASPECT;
+	TexFilter texFilter = TexFilter::GAME;
 	bool dpiAware = true;
 
 	// Defaults for the reported hardware: what a DirectX 7 era game expects to see, and small enough
@@ -182,6 +185,36 @@ namespace
 			if (value.hasParam) { return false; }
 			if ("switch" == value.name) { Config::display = Config::Display::SWITCH; return true; }
 			if ("borderless" == value.name) { Config::display = Config::Display::BORDERLESS; return true; }
+			return false;
+		}
+
+		if ("displayfilter" == key)
+		{
+			if (value.hasParam) { return false; }
+			if ("point" == value.name || "nearest" == value.name) { Config::displayFilter = Config::DisplayFilter::POINT; return true; }
+			if ("bilinear" == value.name || "linear" == value.name) { Config::displayFilter = Config::DisplayFilter::BILINEAR; return true; }
+			if ("sharp" == value.name || "bilinear-sharp" == value.name || "sharp-bilinear" == value.name)
+			{
+				Config::displayFilter = Config::DisplayFilter::SHARP;
+				return true;
+			}
+			return false;
+		}
+
+		if ("stretch" == key)
+		{
+			if (value.hasParam) { return false; }
+			if ("aspect" == value.name) { Config::stretch = Config::Stretch::ASPECT; return true; }
+			if ("fill" == value.name) { Config::stretch = Config::Stretch::FILL; return true; }
+			if ("integer" == value.name) { Config::stretch = Config::Stretch::INTEGER; return true; }
+			return false;
+		}
+
+		if ("texfilter" == key)
+		{
+			if (value.hasParam) { return false; }
+			if ("game" == value.name || "app" == value.name || "off" == value.name) { Config::texFilter = Config::TexFilter::GAME; return true; }
+			if ("bilinear" == value.name || "linear" == value.name || "on" == value.name) { Config::texFilter = Config::TexFilter::BILINEAR; return true; }
 			return false;
 		}
 
@@ -383,6 +416,12 @@ namespace Config
 		Compat::Log() << "Config: CpuAffinity = " << (0 == cpuAffinity ? std::string("app")
 			: 0xFFFFFFFF == cpuAffinity ? std::string("all") : "mask " + std::to_string(cpuAffinity));
 		Compat::Log() << "Config: Display = " << (Display::BORDERLESS == display ? "borderless" : "switch");
+		Compat::Log() << "Config: DisplayFilter = "
+			<< (DisplayFilter::POINT == displayFilter ? "point"
+				: DisplayFilter::BILINEAR == displayFilter ? "bilinear" : "sharp");
+		Compat::Log() << "Config: Stretch = "
+			<< (Stretch::FILL == stretch ? "fill" : Stretch::INTEGER == stretch ? "integer" : "aspect");
+		Compat::Log() << "Config: TexFilter = " << (TexFilter::BILINEAR == texFilter ? "bilinear" : "game");
 		Compat::Log() << "Config: DpiAware = " << (dpiAware ? "on" : "off");
 		Compat::Log() << "Config: ScreenshotKey = " << (0 == screenshotKey ? std::string("off") : "virtual key " + std::to_string(screenshotKey));
 		Compat::Log() << "Config: HeapZero = " << (heapZero ? "on" : "off");

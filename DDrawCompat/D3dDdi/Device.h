@@ -21,6 +21,7 @@ namespace D3dDdi
 	{
 	public:
 		Device(Adapter& adapter, HANDLE device);
+		~Device();
 
 		Device(const Device&) = delete;
 		Device(Device&&) = delete;
@@ -60,10 +61,23 @@ namespace D3dDdi
 		Adapter& getAdapter() const { return m_adapter; }
 		DrawPrimitive& getDrawPrimitive() { return m_drawPrimitive; }
 		const D3DDDI_DEVICEFUNCS& getOrigVtable() const { return m_origVtable; }
+		Resource* getRenderTarget() const { return m_renderTarget; }
+		UINT getRenderTargetSubResourceIndex() const { return m_renderTargetSubResourceIndex; }
 		Resource* getResource(HANDLE resource);
 		DeviceState& getState() { return m_state; }
 
 		HRESULT createPrivateResource(D3DDDIARG_CREATERESOURCE2& data);
+		static void convertPaletteEntries(DWORD* dst, const PALETTEENTRY* src, UINT count);
+		static void convertP8Row(DWORD* dst, const BYTE* src, UINT width, const DWORD* palette);
+		static void convertP8Buffer(DWORD* dst, UINT dstPitchBytes,
+			const BYTE* src, UINT srcPitchBytes, UINT width, UINT height,
+			const DWORD* palette, const std::vector<RECT>& gdiWindowRects,
+			int gdiOffsetX, int gdiOffsetY, const DWORD* sysPalette, bool isSysPalDifferent);
+		HANDLE convertP8ToVidMem(UINT width, UINT height,
+			const BYTE* src, UINT srcPitch, const DWORD* palette,
+			const std::vector<RECT>& gdiWindowRects, int gdiOffsetX, int gdiOffsetY,
+			const DWORD* sysPalette, bool isSysPalDifferent);
+		HRESULT presentScaledBlt(const D3DDDIARG_BLT& data, bool srcIsTexture);
 		void flushPrimitives() { m_drawPrimitive.flushPrimitives(); }
 		void prepareForRendering(HANDLE resource, UINT subResourceIndex, bool isReadOnly);
 		void prepareForRendering();
@@ -80,6 +94,12 @@ namespace D3dDdi
 
 	private:
 		bool checkSrcColorKeySupport();
+		HANDLE createVidMemSurface(UINT width, UINT height, bool asTexture, bool asRenderTarget);
+		bool ensureVidMemSurface(HANDLE& res, UINT& curW, UINT& curH, UINT& failW, UINT& failH,
+			UINT width, UINT height, bool asTexture, bool asRenderTarget, bool allowTexFallback);
+		bool drawSharpBlt(const D3DDDIARG_BLT& data, bool srcIsTexture);
+		bool ensureSharpPipeline();
+		void releasePresentationResources();
 
 		template <typename Arg>
 		HRESULT createResourceImpl(Arg& data);
@@ -95,6 +115,32 @@ namespace D3dDdi
 		DeviceState m_state;
 		bool m_isSrcColorKeySupported;
 		std::vector<std::array<DWORD, 256>> m_palettes;
+
+		HANDLE m_sharpPs;
+		HANDLE m_sharpVDecl;
+		bool m_sharpFailed;
+		HANDLE m_sharpTex;
+		UINT m_sharpTexW;
+		UINT m_sharpTexH;
+		UINT m_sharpTexFailW;
+		UINT m_sharpTexFailH;
+		HANDLE m_sharpDst;
+		UINT m_sharpDstW;
+		UINT m_sharpDstH;
+		UINT m_sharpDstFailW;
+		UINT m_sharpDstFailH;
+		HANDLE m_prescaledRt;
+		UINT m_prescaledW;
+		UINT m_prescaledH;
+		UINT m_prescaledFailW;
+		UINT m_prescaledFailH;
+		std::vector<DWORD> m_p8Buffer;
+		HANDLE m_p8SysMem;
+		HANDLE m_p8Vid;
+		UINT m_p8W;
+		UINT m_p8H;
+		UINT m_p8FailW;
+		UINT m_p8FailH;
 
 		static std::map<HANDLE, Device> s_devices;
 		static bool s_isFlushEnabled;
