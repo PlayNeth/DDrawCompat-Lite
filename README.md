@@ -1,6 +1,6 @@
 # DDrawCompat-Lite
 
-A fork of DDrawCompat v0.3.2 (with narzoul's Windows 11 24H2 fix) kept intentionally small. It adds a handful of settings read from an optional `DDrawCompat.ini` (see the sample in the repository root), using the same key names and value syntax as later DDrawCompat versions where they exist:
+A fork of DDrawCompat v0.3.2 (with narzoul's Windows 11 24H2 fix) kept intentionally small. **Windows only:** because DDrawCompat hooks Windows' native DirectDraw, WDDM driver interfaces and GDI rather than translating calls to another API, it does not work under Wine or Proton on Linux (use a translating wrapper such as [dd2d9](https://github.com/PlayNeth/dd2d9) there instead). Settings are read from an optional `DDrawCompat.ini` (see the sample in the repository root), using the same key names and value syntax as later DDrawCompat versions where they exist:
 
 | Setting | Values (default first) | Notes |
 |---|---|---|
@@ -34,7 +34,7 @@ The reported-hardware defaults are values a DirectX 7 era game expects, low enou
 DDrawCompat is a DLL wrapper aimed at fixing compatibility and performance issues with games based on DirectDraw and Direct3D 1-7. Partially supports GDI as well. There is no API conversion involved, most of the rendering is still done by the native DirectDraw/Direct3D 1-7 and GDI libraries.
 
 ### Requirements
-- Windows Vista, 7, 8 or 10
+- Windows Vista, 7, 8, 10 or 11 (**not supported on Linux / Wine / Proton**, as DDrawCompat depends on Windows' native DirectDraw runtime and WDDM user-mode/kernel-mode DDI rather than performing API translation)
 
 Additional requirements **for Windows Vista and 7 only**:
 - WDDM-compatible graphics driver - the legacy XPDM drivers are no longer supported (since v0.3.0)
