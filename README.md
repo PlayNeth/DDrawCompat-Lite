@@ -1,6 +1,6 @@
 # DDrawCompat-Lite
 
-A fork of DDrawCompat v0.3.2 (with narzoul's Windows 11 24H2 fix) kept intentionally small. It adds a handful of settings read from an optional `DDrawCompat.ini` (see the sample in the repository root), using the same key names and value syntax as later DDrawCompat versions where they exist:
+A fork of DDrawCompat v0.3.2 (with narzoul's Windows 11 24H2 fix) kept intentionally small. **Windows only:** because DDrawCompat hooks Windows' native DirectDraw, WDDM driver interfaces and GDI rather than translating calls to another API, it does not work under Wine or Proton on Linux (use a translating wrapper such as [dd2d9](https://github.com/PlayNeth/dd2d9) there instead). Settings are read from an optional `DDrawCompat.ini` (see the sample in the repository root), using the same key names and value syntax as later DDrawCompat versions where they exist:
 
 | Setting | Values (default first) | Notes |
 |---|---|---|
@@ -13,7 +13,10 @@ A fork of DDrawCompat v0.3.2 (with narzoul's Windows 11 24H2 fix) kept intention
 | VSync | `app`, `off`, `on(N)` | Overrides the game's flip interval |
 | FpsLimiter | `off`, `flipstart(N)`, `flipend(N)` | Caps the flip rate to N FPS |
 | CpuAffinity | `1`, `app`, `all`, core list | Cores the game's own threads run on (v0.3.2 put the whole process on core 1); sound, graphics driver and recorder threads are left on any core |
-| Display | `switch`, `borderless` | Fullscreen: real display mode changes, or the desktop's mode kept with the game's picture scaled to it (aspect kept, black bars), no mode change at all. With `borderless` the game is still told its own mode: screen size, monitor and desktop rectangles, its fullscreen window, the cursor and mouse messages |
+| Display | `switch`, `borderless` | Fullscreen: real display mode changes, or the desktop's mode kept with the game's picture scaled to it, no mode change at all. With `borderless` the game is still told its own mode: screen size, monitor and desktop rectangles, its fullscreen window, the cursor and mouse messages |
+| Stretch | `aspect`, `fill`, `integer` | How the image fits the monitor under `Display = borderless`: aspect ratio kept, stretched to fill, or scaled by whole integers |
+| DisplayFilter | `sharp`, `bilinear`, `point` | Scaling filter used when scaling the image (`sharp` keeps pixel blocks crisp at non-integer scales) |
+| TexFilter | `game`, `bilinear` | Draws 3D point-filtered textures with bilinear filtering; color-keyed and alpha-channel cut-outs keep the game's filtering |
 | DpiAware | `on`, `off` | The game handles the display's scaling itself, so on a display scaled to 125% or more it sees the real screen and is shown 1:1 instead of stretched and blurred. Left alone when the game's manifest or compatibility settings set it |
 | ScreenshotKey | `off`, `printscreen`, `scrolllock`, `pause`, `f1`..`f12` | Saves the frame next to the game's exe as two BMP files: what the game drew (`DDrawCompat-NNN-game.bmp`) and what is shown on screen (`-shown.bmp`, fullscreen only). For when recorders can't capture the game |
 | HeapZero | `on`, `off` | The game's heap allocations come zeroed, as on Windows 9x (fixes crashes in games that read memory before writing it) |
@@ -31,7 +34,7 @@ The reported-hardware defaults are values a DirectX 7 era game expects, low enou
 DDrawCompat is a DLL wrapper aimed at fixing compatibility and performance issues with games based on DirectDraw and Direct3D 1-7. Partially supports GDI as well. There is no API conversion involved, most of the rendering is still done by the native DirectDraw/Direct3D 1-7 and GDI libraries.
 
 ### Requirements
-- Windows Vista, 7, 8 or 10
+- Windows Vista, 7, 8, 10 or 11 (**not supported on Linux / Wine / Proton**, as DDrawCompat depends on Windows' native DirectDraw runtime and WDDM user-mode/kernel-mode DDI rather than performing API translation)
 
 Additional requirements **for Windows Vista and 7 only**:
 - WDDM-compatible graphics driver - the legacy XPDM drivers are no longer supported (since v0.3.0)

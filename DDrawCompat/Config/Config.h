@@ -17,6 +17,9 @@ namespace Config
 	enum class VSync { APP, OFF, ON };
 	enum class FpsLimiter { OFF, FLIPSTART, FLIPEND };
 	enum class Display { SWITCH, BORDERLESS };
+	enum class DisplayFilter { POINT, BILINEAR, SHARP };
+	enum class Stretch { ASPECT, FILL, INTEGER };
+	enum class TexFilter { GAME, BILINEAR };
 
 	extern Logging logging;
 	extern float alternatePixelCenter;   // 0 = off; "on" = -0.5; custom(N) = N / 100
@@ -30,6 +33,9 @@ namespace Config
 	extern bool fastWriteOnlyLocks;
 	extern unsigned cpuAffinity;         // the game's threads' CPU core bit mask, 0 = app (unchanged)
 	extern Display display;              // fullscreen: real mode switches, or the desktop's mode with the picture scaled
+	extern DisplayFilter displayFilter;  // scaling filter used when Display = borderless
+	extern Stretch stretch;              // scaling fit used when Display = borderless
+	extern TexFilter texFilter;          // 3D texture filtering override
 	extern bool dpiAware;                // the process handles the display's scaling itself
 	extern unsigned screenshotKey;       // virtual key that saves the shown frame as BMP files, 0 = off
 	extern bool heapZero;                // the game's HeapAlloc memory comes zeroed

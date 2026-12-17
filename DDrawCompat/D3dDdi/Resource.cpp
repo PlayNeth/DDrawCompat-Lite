@@ -25,25 +25,6 @@ namespace
 
 	const UINT g_resourceTypeFlags = getResourceTypeFlags().Value;
 
-	// Converts a row of 8-bit palette indices to 32-bit colors, 4 pixels per step.
-	void convertP8Row(DWORD* dst, const BYTE* src, UINT width, const DWORD* palette)
-	{
-		UINT x = 0;
-		for (; x + 4 <= width; x += 4)
-		{
-			DWORD indices = 0;
-			memcpy(&indices, src + x, sizeof(indices));
-			dst[x] = palette[indices & 0xFF];
-			dst[x + 1] = palette[(indices >> 8) & 0xFF];
-			dst[x + 2] = palette[(indices >> 16) & 0xFF];
-			dst[x + 3] = palette[indices >> 24];
-		}
-		for (; x < width; ++x)
-		{
-			dst[x] = palette[src[x]];
-		}
-	}
-
 	LONG divCeil(LONG n, LONG d)
 	{
 		return (n + d - 1) / d;
@@ -712,6 +693,65 @@ namespace D3dDdi
 	{
 		if (D3DDDIFMT_P8 == srcResource.m_origData.Format)
 		{
+			if (data.SrcSubResourceIndex >= srcResource.m_lockData.size() ||
+				!srcResource.m_lockData[data.SrcSubResourceIndex].data)
+			{
+				return m_device.presentScaledBlt(data, false);
+			}
+
+			auto entries(Gdi::Palette::getHardwarePalette());
+			DWORD pal[256] = {};
+			if (entries.size() >= 256)
+			{
+				Device::convertPaletteEntries(pal, entries.data(), 256);
+			}
+
+			// Windows drawn by GDI (dialogs etc.) are shown with GDI's own system palette, which keeps
+			// the standard static colors even when the game has overwritten them.
+			const auto gdiWindowRects(&srcResource == Device::getGdiResource()
+				? Gdi::Palette::getGdiWindowRects() : std::vector<RECT>());
+			DWORD sysPal[256] = {};
+			bool isDifferent = false;
+			if (!gdiWindowRects.empty())
+			{
+				auto sysEntries(Gdi::Palette::getSystemPalette());
+				if (sysEntries.size() >= 256)
+				{
+					Device::convertPaletteEntries(sysPal, sysEntries.data(), 256);
+					isDifferent = (0 != memcmp(sysPal, pal, sizeof(pal)));
+				}
+			}
+
+			if (data.SrcRect.left < 0 || data.SrcRect.top < 0 ||
+				data.SrcRect.right <= data.SrcRect.left || data.SrcRect.bottom <= data.SrcRect.top ||
+				data.DstRect.right <= data.DstRect.left || data.DstRect.bottom <= data.DstRect.top ||
+				data.DstSubResourceIndex >= m_fixedData.SurfCount)
+			{
+				return S_OK;
+			}
+
+			auto& srcLockData = srcResource.m_lockData[data.SrcSubResourceIndex];
+			const UINT sw = static_cast<UINT>(data.SrcRect.right - data.SrcRect.left);
+			const UINT sh = static_cast<UINT>(data.SrcRect.bottom - data.SrcRect.top);
+			const UINT dw = static_cast<UINT>(data.DstRect.right - data.DstRect.left);
+			const UINT dh = static_cast<UINT>(data.DstRect.bottom - data.DstRect.top);
+			const BYTE* srcPtr = static_cast<const BYTE*>(srcLockData.data) +
+				data.SrcRect.top * srcLockData.pitch + data.SrcRect.left;
+
+			if (dw != sw || dh != sh)
+			{
+				HANDLE p8Vid = m_device.convertP8ToVidMem(sw, sh, srcPtr, srcLockData.pitch, pal,
+					gdiWindowRects, data.SrcRect.left, data.SrcRect.top, sysPal, isDifferent);
+				if (p8Vid)
+				{
+					D3DDDIARG_BLT scaledData = data;
+					scaledData.hSrcResource = p8Vid;
+					scaledData.SrcSubResourceIndex = 0;
+					scaledData.SrcRect = { 0, 0, static_cast<LONG>(sw), static_cast<LONG>(sh) };
+					return m_device.presentScaledBlt(scaledData, true);
+				}
+			}
+
 			D3DDDIARG_LOCK lock = {};
 			lock.hResource = m_handle;
 			lock.SubResourceIndex = data.DstSubResourceIndex;
@@ -721,53 +761,23 @@ namespace D3dDdi
 				return result;
 			}
 
-			auto entries(Gdi::Palette::getHardwarePalette());
-			DWORD pal[256] = {};
-			for (UINT i = 0; i < 256; ++i)
+			const LONG dstW = static_cast<LONG>(m_fixedData.pSurfList[data.DstSubResourceIndex].Width);
+			const LONG dstH = static_cast<LONG>(m_fixedData.pSurfList[data.DstSubResourceIndex].Height);
+			const LONG dstLeft = (std::max)(data.DstRect.left, 0L);
+			const LONG dstTop = (std::max)(data.DstRect.top, 0L);
+			const LONG dstRight = (std::min)(data.DstRect.left + static_cast<LONG>(sw), dstW);
+			const LONG dstBottom = (std::min)(data.DstRect.top + static_cast<LONG>(sh), dstH);
+			if (dstLeft < dstRight && dstTop < dstBottom)
 			{
-				pal[i] = (entries[i].peRed << 16) | (entries[i].peGreen << 8) | entries[i].peBlue;
-			}
-
-			auto& srcLockData = srcResource.m_lockData[data.SrcSubResourceIndex];
-			const auto& srcSurface = srcResource.m_fixedData.surfaceData[data.SrcSubResourceIndex];
-			for (UINT y = 0; y < srcSurface.Height; ++y)
-			{
-				convertP8Row(reinterpret_cast<DWORD*>(static_cast<BYTE*>(lock.pSurfData) + y * lock.Pitch),
-					static_cast<const BYTE*>(srcLockData.data) + y * srcLockData.pitch, srcSurface.Width, pal);
-			}
-
-			// Windows drawn by GDI (dialogs etc.) are shown with GDI's own system palette, which keeps
-			// the standard static colors even when the game has overwritten them.
-			const auto gdiWindowRects(&srcResource == Device::getGdiResource()
-				? Gdi::Palette::getGdiWindowRects() : std::vector<RECT>());
-			if (!gdiWindowRects.empty())
-			{
-				auto sysEntries(Gdi::Palette::getSystemPalette());
-				DWORD sysPal[256] = {};
-				bool isDifferent = false;
-				for (UINT i = 0; i < 256; ++i)
-				{
-					sysPal[i] = (sysEntries[i].peRed << 16) | (sysEntries[i].peGreen << 8) | sysEntries[i].peBlue;
-					isDifferent |= sysPal[i] != pal[i];
-				}
-
-				const LONG width = static_cast<LONG>(srcSurface.Width);
-				const LONG height = static_cast<LONG>(srcSurface.Height);
-				for (const auto& r : gdiWindowRects)
-				{
-					const LONG left = max(r.left, 0L);
-					const LONG right = min(r.right, width);
-					if (!isDifferent || left >= right)
-					{
-						continue;
-					}
-					for (LONG y = max(r.top, 0L); y < min(r.bottom, height); ++y)
-					{
-						convertP8Row(reinterpret_cast<DWORD*>(static_cast<BYTE*>(lock.pSurfData) + y * lock.Pitch) + left,
-							static_cast<const BYTE*>(srcLockData.data) + y * srcLockData.pitch + left,
-							right - left, sysPal);
-					}
-				}
+				const UINT skipX = static_cast<UINT>(dstLeft - data.DstRect.left);
+				const UINT skipY = static_cast<UINT>(dstTop - data.DstRect.top);
+				DWORD* dstPtr = reinterpret_cast<DWORD*>(
+					static_cast<BYTE*>(lock.pSurfData) + dstTop * lock.Pitch) + dstLeft;
+				Device::convertP8Buffer(dstPtr, lock.Pitch,
+					srcPtr + skipY * srcLockData.pitch + skipX, srcLockData.pitch,
+					static_cast<UINT>(dstRight - dstLeft), static_cast<UINT>(dstBottom - dstTop),
+					pal, gdiWindowRects, data.SrcRect.left + static_cast<LONG>(skipX),
+					data.SrcRect.top + static_cast<LONG>(skipY), sysPal, isDifferent);
 			}
 
 			D3DDDIARG_UNLOCK unlock = {};
@@ -782,7 +792,7 @@ namespace D3dDdi
 		{
 			srcResource.copyToVidMem(data.SrcSubResourceIndex);
 		}
-		return m_device.getOrigVtable().pfnBlt(m_device, &data);
+		return m_device.presentScaledBlt(data, false);
 	}
 
 	void Resource::setAsGdiResource(bool isGdiResource)
@@ -1263,7 +1273,7 @@ namespace D3dDdi
 
 		for (UINT y = 0; y < level.height; ++y)
 		{
-			convertP8Row(reinterpret_cast<DWORD*>(static_cast<BYTE*>(lock.pSurfData) + y * lock.Pitch),
+			Device::convertP8Row(reinterpret_cast<DWORD*>(static_cast<BYTE*>(lock.pSurfData) + y * lock.Pitch),
 				level.indices.data() + y * level.pitch, level.width, palette);
 		}
 

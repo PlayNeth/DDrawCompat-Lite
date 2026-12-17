@@ -17,11 +17,13 @@ namespace D3dDdi
 		HRESULT pfnDeletePixelShader(HANDLE shader);
 		HRESULT pfnDeleteVertexShaderDecl(HANDLE shader);
 		HRESULT pfnDeleteVertexShaderFunc(HANDLE shader);
+		HRESULT pfnSetDepthStencil(const D3DDDIARG_SETDEPTHSTENCIL* data);
 		HRESULT pfnSetPixelShader(HANDLE shader);
 		HRESULT pfnSetPixelShaderConst(const D3DDDIARG_SETPIXELSHADERCONST* data, const FLOAT* registers);
 		HRESULT pfnSetPixelShaderConstB(const D3DDDIARG_SETPIXELSHADERCONSTB* data, const BOOL* registers);
 		HRESULT pfnSetPixelShaderConstI(const D3DDDIARG_SETPIXELSHADERCONSTI* data, const INT* registers);
 		HRESULT pfnSetRenderState(const D3DDDIARG_RENDERSTATE* data);
+		HRESULT pfnSetScissorRect(const RECT* data);
 		HRESULT pfnSetTexture(UINT stage, HANDLE texture);
 		HRESULT pfnSetTextureStageState(const D3DDDIARG_TEXTURESTAGESTATE* data);
 		HRESULT pfnSetVertexShaderConst(const D3DDDIARG_SETVERTEXSHADERCONST* data, const void* registers);
@@ -29,10 +31,14 @@ namespace D3dDdi
 		HRESULT pfnSetVertexShaderConstI(const D3DDDIARG_SETVERTEXSHADERCONSTI* data, const INT* registers);
 		HRESULT pfnSetVertexShaderDecl(HANDLE shader);
 		HRESULT pfnSetVertexShaderFunc(HANDLE shader);
+		HRESULT pfnSetViewport(const D3DDDIARG_VIEWPORTINFO* data);
 		HRESULT pfnSetZRange(const D3DDDIARG_ZRANGE* data);
 		HRESULT pfnUpdateWInfo(const D3DDDIARG_WINFO* data);
 
-		void removeTexture(HANDLE texture);
+		void removeResource(HANDLE resource);
+		bool drawTexturedQuad(HANDLE dstRt, UINT dstSubIndex, UINT dstW, UINT dstH,
+			HANDLE srcTex, HANDLE ps, HANDLE vdecl, const float* psConsts, UINT psConstCount,
+			float u0, float v0, float u1, float v1);
 
 	private:
 		typedef std::array<FLOAT, 4> ShaderConstF;  // (trivially copyable, unlike std::tuple: compared and copied with memcmp/memcpy)
@@ -56,6 +62,9 @@ namespace D3dDdi
 		HRESULT setStateArray(const StateData* data, std::array<UINT, size>& currentState,
 			HRESULT(APIENTRY* origSetState)(HANDLE, const StateData*));
 
+		bool isCutoutStage(UINT stage) const;
+		void updateTexFilter(UINT stage);
+
 		Device& m_device;
 		HANDLE m_pixelShader;
 		std::vector<ShaderConstF> m_pixelShaderConst;
@@ -64,13 +73,20 @@ namespace D3dDdi
 		std::array<UINT, D3DDDIRS_BLENDOPALPHA + 1> m_renderState;
 		std::array<HANDLE, 8> m_textures;
 		std::array<std::array<UINT, D3DDDITSS_TEXTURECOLORKEYVAL + 1>, 8> m_textureStageState;
+		std::array<std::array<UINT, 2>, 8> m_appTexFilter;
 		std::vector<ShaderConstF> m_vertexShaderConst;
 		std::vector<BOOL> m_vertexShaderConstB;
 		std::vector<ShaderConstI> m_vertexShaderConstI;
 		std::map<HANDLE, std::vector<D3DDDIVERTEXELEMENT>> m_vertexShaderDecls;
 		HANDLE m_vertexShaderDecl;
 		HANDLE m_vertexShaderFunc;
+		D3DDDIARG_SETDEPTHSTENCIL m_depthStencil;
+		RECT m_scissorRect;
+		D3DDDIARG_VIEWPORTINFO m_viewport;
 		D3DDDIARG_WINFO m_wInfo;
 		D3DDDIARG_ZRANGE m_zRange;
+		bool m_hasDepthStencil = false;
+		bool m_hasScissorRect = false;
+		bool m_hasViewport = false;
 	};
 }
