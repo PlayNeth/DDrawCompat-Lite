@@ -61,6 +61,9 @@ Additional dependencies:
 - Windows 10 SDK & DDK (see WindowsTargetPlatformVersion in [DDrawCompat.vcxproj](DDrawCompat/DDrawCompat.vcxproj) for the exact version)
 - Git for Windows (optional, needed for proper DLL versioning)
 
+### How this fork is made
+Upstream DDrawCompat v0.3.2 is narzoul's work. The additions in DDrawCompat-Lite are developed with AI assistance for studying Windows and DirectDraw behaviour and writing the fork's code, while I direct the work, review the changes, build in CI (`ClangCL` against Windows SDK/WDK 10.0.19041) and test them in real games and benchmarks on Windows.
+
 ### License
 Source code is licensed under the [BSD Zero Clause License](LICENSE.txt).
 
